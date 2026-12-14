@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+
+  /* Cross-browser safe viewport height */
+  .min-h-hero {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    background: rgba(252, 252, 248, 0.88);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+
+  .glass-dark {
+    background: rgba(22, 26, 21, 0.62);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+
+  .btn-luxury {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-sage-500 px-7 py-3.5 text-sm font-medium tracking-wide text-white transition-all duration-300 hover:bg-sage-600 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-sage-500 focus:ring-offset-2 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-luxury-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-sage-500/40 bg-transparent px-7 py-3.5 text-sm font-medium tracking-wide text-sage-800 transition-all duration-300 hover:border-sage-600 hover:bg-sage-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-sage-500 focus:ring-offset-2;
+  }
+
+  .btn-luxury-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/40 bg-white/15 px-7 py-3.5 text-sm font-medium tracking-wide text-white transition-all duration-300 hover:bg-white hover:text-ink;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .section-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.24em] text-sage-600;
+  }
+
+  .section-title {
+    @apply font-serif text-3xl sm:text-4xl lg:text-5xl font-medium leading-[1.12] tracking-tight text-ink;
+  }
+
+  .input-luxury {
+    @apply w-full rounded-xl border border-sage-200 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-muted/60 transition-colors focus:border-sage-500 focus:outline-none focus:ring-2 focus:ring-sage-500/20;
+  }
+}
+
+/* Subtle luxury keyframe animations */
+@keyframes slowZoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-slow-zoom {
+  animation: slowZoom 22s ease-out forwards;
+}
+
+/* Custom subtle scrollbars across browsers */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f7f7ee;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #aab9a6;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #6d7969;
+}

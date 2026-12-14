@@ -1,0 +1,268 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Users,
+  Maximize2,
+  BedDouble,
+  Mountain,
+  Check,
+  Calendar,
+  MessageCircle,
+} from 'lucide-react';
+import Navbar from '../components/layout/Navbar.jsx';
+import Footer from '../components/layout/Footer.jsx';
+import WhatsAppFloat from '../components/layout/WhatsAppFloat.jsx';
+import AvailabilityCalendar from '../components/booking/AvailabilityCalendar.jsx';
+import BookingModal from '../components/booking/BookingModal.jsx';
+import { api } from '../services/api.js';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import { useSite } from '../context/SiteContext.jsx';
+import { formatCOP, formatUSD, calculateNights } from '../utils/format.js';
+
+export default function CabinDetailPage() {
+  const { slug } = useParams();
+  const { lang, t, pick } = useLanguage();
+  const { settings } = useSite();
+  const usdRate = Number(settings.usd_exchange_rate) || 4100;
+
+  const [cabin, setCabin] = useState(null);
+  const [blockedDates, setBlockedDates] = useState([]);
+  const [activeImg, setActiveImg] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [checkIn, setCheckIn] = useState('');
+  const [checkOut, setCheckOut] = useState('');
+  const [openModal, setOpenModal] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setLoading(true);
+    api
+      .getCabin(slug)
+      .then((res) => {
+        setCabin(res.cabin);
+        return api.getCabinAvailability(res.cabin.id);
+      })
+      .then((avail) => {
+        setBlockedDates(avail.blockedDates || []);
+      })
+      .catch((err) => setError(err.message || 'Cabaña no encontrada'))
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  const nights = calculateNights(checkIn, checkOut);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-cream-50">
+        <p className="text-sm text-sage-600">{lang === 'en' ? 'Loading suite...' : 'Cargando cabaña...'}</p>
+      </div>
+    );
+  }
+
+  if (error || !cabin) {
+    return (
+      <div className="min-h-screen bg-cream-50">
+        <Navbar />
+        <div className="mx-auto max-w-xl px-4 py-36 text-center">
+          <h1 className="font-serif text-4xl font-semibold text-ink">
+            {lang === 'en' ? 'Cabin not found' : 'Cabaña no encontrada'}
+          </h1>
+          <Link to="/" className="btn-luxury mt-6">
+            <ArrowLeft className="h-4 w-4" />
+            <span>{t('back_to_cabins')}</span>
+          </Link>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  const images = cabin.images?.length > 0 ? cabin.images : ['/images/ecolodge/cabin-suite-deluxe.jpg'];
+
+  return (
+    <div className="min-h-screen bg-cream-50">
+      <Navbar onQuickBook={() => setOpenModal(true)} />
+
+      <main className="mx-auto max-w-7xl px-4 pb-24 pt-28 sm:px-6 lg:px-8">
+        <Link
+          to="/#cabanas"
+          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-sage-600 hover:text-sage-900"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>{t('back_to_cabins')}</span>
+        </Link>
+
+        {/* Title & Rate Header */}
+        <div className="mt-5 flex flex-col justify-between gap-4 border-b border-sage-200 pb-6 md:flex-row md:items-end">
+          <div>
+            <h1 className="font-serif text-4xl font-semibold text-ink sm:text-5xl">
+              {pick(cabin, 'name')}
+            </h1>
+            <p className="mt-2 text-base text-sage-700">{pick(cabin, 'subtitle')}</p>
+          </div>
+          <div className="text-left md:text-right">
+            <span className="font-serif text-3xl font-bold text-ink">
+              {formatCOP(cabin.price_per_night)}
+            </span>
+            <span className="ml-1 text-sm text-ink-muted">{t('per_night')}</span>
+            {lang === 'en' && (
+              <p className="text-xs text-sage-600">≈ {formatUSD(cabin.price_per_night, usdRate)} USD</p>
+            )}
+          </div>
+        </div>
+
+        {/* Multi-photo Gallery */}
+        <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="overflow-hidden rounded-[2rem] bg-sage-100 shadow-luxury lg:col-span-9">
+            <img
+              src={images[activeImg] || images[0]}
+              alt={pick(cabin, 'name')}
+              className="aspect-[16/10] w-full object-cover"
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-3 lg:col-span-3 lg:grid-cols-1">
+            {images.map((img, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setActiveImg(i)}
+                className={`overflow-hidden rounded-2xl border-2 transition-all ${
+                  activeImg === i
+                    ? 'border-sage-600 shadow-md'
+                    : 'border-transparent opacity-70 hover:opacity-100'
+                }`}
+              >
+                <img
+                  src={img}
+                  alt={`${pick(cabin, 'name')} ${i + 1}`}
+                  className="aspect-[4/3] w-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Main Content + Interactive Availability Sidebar */}
+        <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
+          {/* Left Narrative & Amenities */}
+          <div className="space-y-8 lg:col-span-7">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div className="rounded-2xl border border-sage-200 bg-white p-4">
+                <Users className="h-5 w-5 text-sage-600" />
+                <div className="mt-2 text-xs text-ink-muted">{t('search_guests')}</div>
+                <div className="font-semibold text-ink">Máx. {cabin.max_guests}</div>
+              </div>
+              <div className="rounded-2xl border border-sage-200 bg-white p-4">
+                <Maximize2 className="h-5 w-5 text-sage-600" />
+                <div className="mt-2 text-xs text-ink-muted">{lang === 'en' ? 'Area' : 'Área'}</div>
+                <div className="font-semibold text-ink">{cabin.size_sqm} m²</div>
+              </div>
+              <div className="rounded-2xl border border-sage-200 bg-white p-4">
+                <BedDouble className="h-5 w-5 text-sage-600" />
+                <div className="mt-2 text-xs text-ink-muted">{lang === 'en' ? 'Bed' : 'Cama'}</div>
+                <div className="text-xs font-semibold text-ink">{pick(cabin, 'bed_type')}</div>
+              </div>
+              <div className="rounded-2xl border border-sage-200 bg-white p-4">
+                <Mountain className="h-5 w-5 text-sage-600" />
+                <div className="mt-2 text-xs text-ink-muted">{lang === 'en' ? 'View' : 'Vista'}</div>
+                <div className="text-xs font-semibold text-ink">{pick(cabin, 'view')}</div>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="font-serif text-3xl font-semibold text-ink">
+                {lang === 'en' ? 'About this sanctuary' : 'Acerca de este refugio'}
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-ink-muted">
+                {pick(cabin, 'description')}
+              </p>
+            </div>
+
+            {cabin.amenities?.length > 0 && (
+              <div>
+                <h2 className="font-serif text-3xl font-semibold text-ink">
+                  {lang === 'en' ? 'Included Amenities' : 'Amenidades Incluidas'}
+                </h2>
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {cabin.amenities.map((am, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center gap-3 rounded-xl border border-sage-100 bg-white px-4 py-3 text-sm text-ink"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage-100 text-sage-700">
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                      <span>{pick(am)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right Live Availability & Instant WhatsApp Booking Card */}
+          <div className="lg:col-span-5">
+            <div className="sticky top-24 space-y-5 rounded-[2rem] border border-sage-200 bg-white p-6 shadow-luxury">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-sage-600" />
+                <h2 className="font-serif text-2xl font-semibold text-ink">{t('calendar_title')}</h2>
+              </div>
+
+              <AvailabilityCalendar
+                blockedDates={blockedDates}
+                checkIn={checkIn}
+                checkOut={checkOut}
+                onRangeChange={({ checkIn: ci, checkOut: co }) => {
+                  setCheckIn(ci);
+                  setCheckOut(co);
+                }}
+              />
+
+              {nights > 0 && (
+                <div className="flex items-center justify-between rounded-2xl bg-sage-50 px-4 py-3 text-sm">
+                  <span className="text-sage-800">
+                    {nights} {nights === 1 ? t('night_singular') : t('night_plural')}
+                  </span>
+                  <span className="font-serif text-xl font-bold text-sage-900">
+                    {formatCOP(nights * cabin.price_per_night)}
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setOpenModal(true)}
+                className="btn-luxury w-full py-4 text-xs uppercase tracking-widest"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>
+                  {nights > 0
+                    ? lang === 'en'
+                      ? 'Continue Booking to WhatsApp'
+                      : 'Continuar Reserva hacia WhatsApp'
+                    : t('book_cabin')}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+      <WhatsAppFloat />
+
+      {openModal && (
+        <BookingModal
+          cabin={cabin}
+          initialCheckIn={checkIn}
+          initialCheckOut={checkOut}
+          initialGuests={2}
+          onClose={() => setOpenModal(false)}
+        />
+      )}
+    </div>
+  );
+}

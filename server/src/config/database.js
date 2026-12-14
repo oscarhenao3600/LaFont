@@ -1,0 +1,185 @@
+import initSqlJs from 'sql.js';
+import fs from 'fs';
+import path from 'path';
+import bcrypt from 'bcryptjs';
+import { env } from './env.js';
+import { seedInitialData } from '../utils/seed.js';
+
+let db = null;
+const dbFilePath = path.join(env.dataDir, 'lafont.sqlite');
+
+export function saveDatabase() {
+  if (!db) return;
+  fs.mkdirSync(env.dataDir, { recursive: true });
+  const data = db.export();
+  const tempPath = `${dbFilePath}.tmp`;
+  fs.writeFileSync(tempPath, Buffer.from(data));
+  fs.renameSync(tempPath, dbFilePath);
+}
+
+/**
+ * Parameterized query helpers (100% SQL injection proof)
+ */
+export function queryAll(sql, params = []) {
+  const stmt = db.prepare(sql);
+  try {
+    stmt.bind(params);
+    const rows = [];
+    while (stmt.step()) {
+      rows.push(stmt.getAsObject());
+    }
+    return rows;
+  } finally {
+    stmt.free();
+  }
+}
+
+export function queryOne(sql, params = []) {
+  const rows = queryAll(sql, params);
+  return rows.length > 0 ? rows[0] : null;
+}
+
+export function execute(sql, params = [], persist = true) {
+  db.run(sql, params);
+  const lastIdRow = queryOne('SELECT last_insert_rowid() AS id');
+  if (persist) saveDatabase();
+  return { lastInsertRowid: lastIdRow?.id ?? null };
+}
+
+export async function initDatabase() {
+  fs.mkdirSync(env.dataDir, { recursive: true });
+  fs.mkdirSync(env.uploadsDir, { recursive: true });
+
+  const SQL = await initSqlJs();
+  if (fs.existsSync(dbFilePath)) {
+    const fileBuffer = fs.readFileSync(dbFilePath);
+    db = new SQL.Database(fileBuffer);
+  } else {
+    db = new SQL.Database();
+  }
+
+  db.run('PRAGMA foreign_keys = ON;');
+
+  // Create normalized schema
+  db.run(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'admin',
+      failed_attempts INTEGER NOT NULL DEFAULT 0,
+      locked_until TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS cabins (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT UNIQUE NOT NULL,
+      name_es TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      subtitle_es TEXT NOT NULL DEFAULT '',
+      subtitle_en TEXT NOT NULL DEFAULT '',
+      description_es TEXT NOT NULL DEFAULT '',
+      description_en TEXT NOT NULL DEFAULT '',
+      price_per_night INTEGER NOT NULL DEFAULT 0,
+      max_guests INTEGER NOT NULL DEFAULT 2,
+      size_sqm INTEGER NOT NULL DEFAULT 60,
+      bed_type_es TEXT NOT NULL DEFAULT '1 Cama King Extra Grande',
+      bed_type_en TEXT NOT NULL DEFAULT '1 Extra-Large King Bed',
+      view_es TEXT NOT NULL DEFAULT 'Vista panorámica a la montaña',
+      view_en TEXT NOT NULL DEFAULT 'Panoramic mountain view',
+      amenities_json TEXT NOT NULL DEFAULT '[]',
+      images_json TEXT NOT NULL DEFAULT '[]',
+      featured INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      ical_import_url TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS blocked_dates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cabin_id INTEGER NOT NULL,
+      date TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'manual',
+      reason TEXT NOT NULL DEFAULT '',
+      reservation_id INTEGER,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(cabin_id, date),
+      FOREIGN KEY (cabin_id) REFERENCES cabins(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS reservations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT UNIQUE NOT NULL,
+      cabin_id INTEGER NOT NULL,
+      guest_name TEXT NOT NULL,
+      guest_email TEXT NOT NULL,
+      guest_phone TEXT NOT NULL,
+      check_in TEXT NOT NULL,
+      check_out TEXT NOT NULL,
+      nights INTEGER NOT NULL,
+      guests_count INTEGER NOT NULL DEFAULT 2,
+      extras_json TEXT NOT NULL DEFAULT '[]',
+      estimated_total INTEGER NOT NULL DEFAULT 0,
+      special_requests TEXT NOT NULL DEFAULT '',
+      language TEXT NOT NULL DEFAULT 'es',
+      status TEXT NOT NULL DEFAULT 'pending',
+      admin_notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (cabin_id) REFERENCES cabins(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS cms_sections (
+      section_key TEXT PRIMARY KEY,
+      content_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_email TEXT NOT NULL,
+      action TEXT NOT NULL,
+      details TEXT NOT NULL DEFAULT '',
+      ip_address TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
+
+  // Create default admin user if none exists
+  const existingAdmin = queryOne('SELECT id FROM users WHERE role = ?', ['admin']);
+  if (!existingAdmin) {
+    const hash = await bcrypt.hash(env.adminInitialPassword, 12);
+    execute(
+      'INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, ?)',
+      [env.adminEmail.toLowerCase(), 'Administrador La Font', hash, 'admin'],
+      false
+    );
+  }
+
+  // Seed realistic La Font Ecolodge bilingual data if empty
+  seedInitialData({ queryOne, execute });
+  saveDatabase();
+  return db;
+}
+
+export function logAudit(userEmail, action, details = '', ip = '') {
+  try {
+    execute(
+      'INSERT INTO audit_logs (user_email, action, details, ip_address) VALUES (?, ?, ?, ?)',
+      [String(userEmail || 'system').slice(0, 120), String(action).slice(0, 100), String(details).slice(0, 500), String(ip).slice(0, 64)]
+    );
+  } catch {
+    // Non-blocking audit log failure
+  }
+}

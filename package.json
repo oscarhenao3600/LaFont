@@ -1,0 +1,20 @@
+{
+  "name": "la-font-ecolodge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "La Font Ecolodge — Luxury Full-Stack Hospitality Platform & CMS (Buenavista, Quindío)",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "install:all": "npm install --no-audit --no-fund && npm --prefix server install --no-audit --no-fund && npm --prefix client install --include=dev --no-audit --no-fund",
+    "dev": "concurrently -n API,WEB -c green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix server install --no-audit --no-fund && npm --prefix client install --include=dev --no-audit --no-fund && npm --prefix client run build",
+    "start": "npm --prefix server run start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

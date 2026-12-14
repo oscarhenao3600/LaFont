@@ -1,0 +1,276 @@
+import express from 'express';
+import { z } from 'zod';
+import { queryAll, queryOne, execute } from '../config/database.js';
+import { bookingLimiter } from '../middleware/security.js';
+import {
+  sanitizeText,
+  isValidIsoDate,
+  enumerateNights,
+  generateReservationCode,
+} from '../utils/sanitize.js';
+
+const router = express.Router();
+
+function formatCabin(row) {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name_es: row.name_es,
+    name_en: row.name_en,
+    subtitle_es: row.subtitle_es,
+    subtitle_en: row.subtitle_en,
+    description_es: row.description_es,
+    description_en: row.description_en,
+    price_per_night: row.price_per_night,
+    max_guests: row.max_guests,
+    size_sqm: row.size_sqm,
+    bed_type_es: row.bed_type_es,
+    bed_type_en: row.bed_type_en,
+    view_es: row.view_es,
+    view_en: row.view_en,
+    amenities: JSON.parse(row.amenities_json || '[]'),
+    images: JSON.parse(row.images_json || '[]'),
+    featured: Boolean(row.featured),
+    is_active: Boolean(row.is_active),
+    sort_order: row.sort_order,
+  };
+}
+
+/**
+ * Bootstrap endpoint: returns all public settings, CMS sections, and active cabins
+ */
+router.get('/bootstrap', (_req, res) => {
+  const settingsRows = queryAll('SELECT key, value FROM site_settings');
+  const settings = {};
+  for (const r of settingsRows) settings[r.key] = r.value;
+
+  const sectionRows = queryAll('SELECT section_key, content_json FROM cms_sections');
+  const sections = {};
+  for (const s of sectionRows) {
+    try {
+      sections[s.section_key] = JSON.parse(s.content_json);
+    } catch {
+      sections[s.section_key] = {};
+    }
+  }
+
+  const cabins = queryAll(
+    'SELECT * FROM cabins WHERE is_active = 1 ORDER BY sort_order ASC, id ASC'
+  ).map(formatCabin);
+
+  return res.json({ settings, sections, cabins });
+});
+
+/**
+ * List active cabins, optionally filtered by check_in, check_out, and guests
+ */
+router.get('/cabins', (req, res) => {
+  const { check_in, check_out, guests } = req.query;
+  let cabins = queryAll(
+    'SELECT * FROM cabins WHERE is_active = 1 ORDER BY sort_order ASC, id ASC'
+  ).map(formatCabin);
+
+  if (guests && !Number.isNaN(Number(guests))) {
+    const minGuests = Math.max(1, Math.min(20, Number(guests)));
+    cabins = cabins.filter((c) => c.max_guests >= minGuests);
+  }
+
+  if (check_in && check_out && isValidIsoDate(check_in) && isValidIsoDate(check_out) && check_out > check_in) {
+    const nights = enumerateNights(check_in, check_out);
+    if (nights.length > 0) {
+      const blockedRows = queryAll(
+        `SELECT DISTINCT cabin_id FROM blocked_dates WHERE date >= ? AND date < ?`,
+        [check_in, check_out]
+      );
+      const unavailableIds = new Set(blockedRows.map((b) => b.cabin_id));
+      cabins = cabins.map((c) => ({
+        ...c,
+        isAvailableForDates: !unavailableIds.has(c.id),
+      }));
+    }
+  }
+
+  return res.json({ cabins });
+});
+
+/**
+ * Single cabin details by slug or numeric ID
+ */
+router.get('/cabins/:slugOrId', (req, res) => {
+  const param = req.params.slugOrId;
+  const row = /^\d+$/.test(param)
+    ? queryOne('SELECT * FROM cabins WHERE id = ? AND is_active = 1', [Number(param)])
+    : queryOne('SELECT * FROM cabins WHERE slug = ? AND is_active = 1', [param]);
+
+  if (!row) {
+    return res.status(404).json({ error: 'Cabaña no encontrada.' });
+  }
+  return res.json({ cabin: formatCabin(row) });
+});
+
+/**
+ * Blocked / unavailable dates for a cabin (for the interactive calendar)
+ */
+router.get('/cabins/:id/availability', (req, res) => {
+  const cabinId = Number(req.params.id);
+  if (!Number.isInteger(cabinId) || cabinId <= 0) {
+    return res.status(400).json({ error: 'ID de cabaña inválido.' });
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = queryAll(
+    'SELECT date, source FROM blocked_dates WHERE cabin_id = ? AND date >= ? ORDER BY date ASC',
+    [cabinId, today]
+  );
+
+  return res.json({
+    cabinId,
+    blockedDates: rows.map((r) => r.date),
+  });
+});
+
+const reservationSchema = z.object({
+  cabinId: z.number().int().positive(),
+  checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  guestsCount: z.number().int().min(1).max(12),
+  guestName: z.string().min(2).max(120),
+  guestEmail: z.string().email().max(150),
+  guestPhone: z.string().min(6).max(40),
+  extras: z.array(z.string().max(60)).max(10).optional().default([]),
+  specialRequests: z.string().max(600).optional().default(''),
+  language: z.enum(['es', 'en']).optional().default('es'),
+});
+
+/**
+ * Create a pending reservation request before redirecting the guest to La Font's WhatsApp
+ */
+router.post('/reservations', bookingLimiter, (req, res) => {
+  const parsed = reservationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Por favor verifica todos los campos del formulario de reserva.',
+      details: parsed.error.issues.map((i) => i.message),
+    });
+  }
+
+  const data = parsed.data;
+  if (!isValidIsoDate(data.checkIn) || !isValidIsoDate(data.checkOut)) {
+    return res.status(400).json({ error: 'Fechas inválidas.' });
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  if (data.checkIn < today) {
+    return res.status(400).json({ error: 'La fecha de llegada no puede ser en el pasado.' });
+  }
+  if (data.checkOut <= data.checkIn) {
+    return res.status(400).json({ error: 'La fecha de salida debe ser posterior a la llegada.' });
+  }
+
+  const nightsList = enumerateNights(data.checkIn, data.checkOut);
+  if (nightsList.length < 1 || nightsList.length > 30) {
+    return res.status(400).json({ error: 'La estadía debe ser entre 1 y 30 noches.' });
+  }
+
+  const cabin = queryOne('SELECT * FROM cabins WHERE id = ? AND is_active = 1', [data.cabinId]);
+  if (!cabin) {
+    return res.status(404).json({ error: 'La cabaña seleccionada no está disponible.' });
+  }
+
+  if (data.guestsCount > cabin.max_guests) {
+    return res.status(400).json({
+      error: `Esta cabaña permite un máximo de ${cabin.max_guests} huéspedes.`,
+    });
+  }
+
+  // Check for date conflicts against blocked_dates
+  const conflicts = queryAll(
+    'SELECT date FROM blocked_dates WHERE cabin_id = ? AND date >= ? AND date < ?',
+    [cabin.id, data.checkIn, data.checkOut]
+  );
+  if (conflicts.length > 0) {
+    return res.status(409).json({
+      error: 'Algunas de las fechas seleccionadas ya no están disponibles. Por favor elige otras fechas.',
+      conflictingDates: conflicts.map((c) => c.date),
+    });
+  }
+
+  // Calculate trusted total server-side (never trust client-supplied prices!)
+  const expRow = queryOne('SELECT content_json FROM cms_sections WHERE section_key = ?', ['experiences']);
+  const availableExtras = expRow ? JSON.parse(expRow.content_json).items || [] : [];
+  const selectedExtras = availableExtras
+    .filter((item) => data.extras.includes(item.id) && item.addable_to_booking)
+    .map((item) => ({
+      id: item.id,
+      name_es: item.name_es,
+      name_en: item.name_en,
+      price: Number(item.price) || 0,
+    }));
+
+  const extrasTotal = selectedExtras.reduce((sum, item) => sum + item.price, 0);
+  const accommodationTotal = cabin.price_per_night * nightsList.length;
+  const estimatedTotal = accommodationTotal + extrasTotal;
+
+  const code = generateReservationCode();
+  const cleanName = sanitizeText(data.guestName, 120);
+  const cleanEmail = sanitizeText(data.guestEmail, 150).toLowerCase();
+  const cleanPhone = sanitizeText(data.guestPhone, 40);
+  const cleanNotes = sanitizeText(data.specialRequests, 600);
+
+  execute(
+    `INSERT INTO reservations (
+      code, cabin_id, guest_name, guest_email, guest_phone,
+      check_in, check_out, nights, guests_count, extras_json,
+      estimated_total, special_requests, language, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+    [
+      code,
+      cabin.id,
+      cleanName,
+      cleanEmail,
+      cleanPhone,
+      data.checkIn,
+      data.checkOut,
+      nightsList.length,
+      data.guestsCount,
+      JSON.stringify(selectedExtras),
+      estimatedTotal,
+      cleanNotes,
+      data.language,
+    ]
+  );
+
+  // Fetch WhatsApp settings so client immediately gets the latest number
+  const waNumberRow = queryOne('SELECT value FROM site_settings WHERE key = ?', ['whatsapp_number']);
+  const waGreetingRow = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    data.language === 'en' ? 'whatsapp_greeting_en' : 'whatsapp_greeting_es',
+  ]);
+
+  return res.status(201).json({
+    reservation: {
+      code,
+      cabinId: cabin.id,
+      cabinNameEs: cabin.name_es,
+      cabinNameEn: cabin.name_en,
+      checkIn: data.checkIn,
+      checkOut: data.checkOut,
+      nights: nightsList.length,
+      guestsCount: data.guestsCount,
+      guestName: cleanName,
+      guestEmail: cleanEmail,
+      guestPhone: cleanPhone,
+      extras: selectedExtras,
+      accommodationTotal,
+      extrasTotal,
+      estimatedTotal,
+      specialRequests: cleanNotes,
+      status: 'pending',
+    },
+    whatsapp: {
+      number: waNumberRow?.value || '',
+      greeting: waGreetingRow?.value || '',
+    },
+  });
+});
+
+export default router;

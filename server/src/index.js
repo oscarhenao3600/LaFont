@@ -1,0 +1,114 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import { env } from './config/env.js';
+import { initDatabase } from './config/database.js';
+import { csrfProtection } from './middleware/csrf.js';
+import { generalApiLimiter, safeErrorHandler } from './middleware/security.js';
+import authRoutes from './routes/auth.routes.js';
+import publicRoutes from './routes/public.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import icalRoutes from './routes/ical.routes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+async function bootstrap() {
+  await initDatabase();
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', env.trustProxy);
+
+  // Strict Security Headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy)
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          frameSrc: ["'self'", 'https://www.openstreetmap.org', 'https://maps.google.com', 'https://www.google.com'],
+          connectSrc: ["'self'", ...env.clientUrls],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          frameAncestors: ["'self'"],
+        },
+      },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    })
+  );
+
+  // Strict CORS Policy
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        if (env.clientUrls.includes(origin) || origin === `http://localhost:${env.port}`) {
+          return callback(null, true);
+        }
+        return callback(new Error('Origin not allowed by CORS'));
+      },
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'X-Requested-With'],
+    })
+  );
+
+  app.use(cookieParser());
+  app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+
+  // Static uploaded images served with safe headers (nosniff, no script execution)
+  app.use(
+    '/uploads',
+    (_req, res, next) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+      next();
+    },
+    express.static(env.uploadsDir, { dotfiles: 'deny', index: false })
+  );
+
+  // Healthcheck
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', service: 'La Font Ecolodge API', timestamp: new Date().toISOString() });
+  });
+
+  // Apply Rate Limiting + CSRF Protection across API routes
+  app.use('/api', generalApiLimiter);
+  app.use('/api', csrfProtection);
+
+  app.use('/api/auth', authRoutes);
+  app.use('/api/public', publicRoutes);
+  app.use('/api/admin', adminRoutes);
+  app.use('/api/ical', icalRoutes);
+
+  // Serve built React frontend in production if client/dist exists
+  const clientDistDir = path.resolve(__dirname, '../../client/dist');
+  if (fs.existsSync(clientDistDir)) {
+    app.use(express.static(clientDistDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
+      res.sendFile(path.join(clientDistDir, 'index.html'));
+    });
+  }
+
+  app.use(safeErrorHandler);
+
+  app.listen(env.port, () => {
+    console.log(`🌿 La Font Ecolodge Secure API running on http://localhost:${env.port}`);
+  });
+}
+
+bootstrap().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});
