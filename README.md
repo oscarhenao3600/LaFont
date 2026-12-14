@@ -43,8 +43,3 @@ npm run dev
 - **Sitio público:** `http://localhost:5173`
 - **Panel Administrador:** `http://localhost:5173/admin`
 
-## Credenciales Iniciales de Administrador
-> ⚠️ **Importante:** Cambia la contraseña desde **Panel Admin → WhatsApp y Seguridad** antes de publicar en producción y actualiza `JWT_SECRET` en `server/.env`.
-
-- **Correo:** `admin@lafontecolodge.com`
-- **Contraseña inicial:** `LaFont2026!Secure`
