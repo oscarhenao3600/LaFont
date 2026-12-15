@@ -10,6 +10,7 @@ import {
   EyeOff,
   Loader2,
   ImagePlus,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useSite } from '../../context/SiteContext.jsx';
@@ -22,7 +23,8 @@ const EMPTY_CABIN = {
   subtitle_en: '',
   description_es: '',
   description_en: '',
-  price_per_night: 700000,
+  price_per_night: 550000,
+  premium_price_per_night: 0,
   max_guests: 2,
   size_sqm: 65,
   bed_type_es: '1 Cama King Extragrande',
@@ -35,6 +37,7 @@ const EMPTY_CABIN = {
   is_active: true,
   sort_order: 1,
   ical_import_url: '',
+  calendar_keywords: '',
 };
 
 export default function AdminCabins() {
@@ -89,6 +92,7 @@ export default function AdminCabins() {
     const payload = {
       ...editing,
       price_per_night: Number(editing.price_per_night) || 0,
+      premium_price_per_night: Math.max(0, Number(editing.premium_price_per_night) || 0),
       max_guests: Number(editing.max_guests) || 2,
       size_sqm: Number(editing.size_sqm) || 60,
       sort_order: Number(editing.sort_order) || 0,
@@ -263,10 +267,10 @@ export default function AdminCabins() {
           </div>
 
           {/* Pricing & Specs */}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <label className="mb-1 block text-xs font-semibold text-sage-700">
-                Precio / noche (COP)
+                Precio entre semana / noche (COP) *
               </label>
               <input
                 type="number"
@@ -277,6 +281,28 @@ export default function AdminCabins() {
                 onChange={(e) => setEditing({ ...editing, price_per_night: Number(e.target.value) })}
                 className="input-luxury"
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-amber-800">
+                Experiencia Premium / noche (COP)
+              </label>
+              <input
+                type="number"
+                min={0}
+                step={10000}
+                placeholder="Opcional (ej. 750000)"
+                value={editing.premium_price_per_night || ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    premium_price_per_night: e.target.value === '' ? 0 : Number(e.target.value),
+                  })
+                }
+                className="input-luxury"
+              />
+              <p className="mt-1 text-[11px] text-ink-muted">
+                Fines de semana y festivos. Si se deja vacío o en 0, no se muestra al cliente.
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-sage-700">
@@ -485,6 +511,23 @@ export default function AdminCabins() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-sage-700">
+                Palabras clave en Google Calendar (Opcional, separadas por coma)
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. suite, deluxe, cabaña 1, c1"
+                value={editing.calendar_keywords || ''}
+                onChange={(e) => setEditing({ ...editing, calendar_keywords: e.target.value })}
+                className="input-luxury py-2.5 text-xs"
+              />
+              <p className="mt-1 text-[11px] text-ink-muted">
+                Si un evento en Google Calendar contiene cualquiera de estas palabras (o el nombre
+                de la cabaña), bloqueará automáticamente sus fechas en la web.
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-sage-700">
                 URL iCal de Booking.com (Opcional — Fase 2 automática)
               </label>
               <input
@@ -542,8 +585,16 @@ export default function AdminCabins() {
                 <p className="text-xs text-ink-muted">{cabin.name_en}</p>
                 <div className="mt-3 text-lg font-bold text-sage-700">
                   {formatCOP(cabin.price_per_night)}{' '}
-                  <span className="text-xs font-normal text-ink-muted">/ noche</span>
+                  <span className="text-xs font-normal text-ink-muted">
+                    / noche {Number(cabin.premium_price_per_night) > 0 ? '(entre semana)' : ''}
+                  </span>
                 </div>
+                {Number(cabin.premium_price_per_night) > 0 && (
+                  <div className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                    <span>Experiencia Premium: {formatCOP(cabin.premium_price_per_night)} / noche</span>
+                  </div>
+                )}
                 <p className="mt-1 text-xs text-ink-muted">
                   Máx. {cabin.max_guests} huéspedes · {cabin.size_sqm} m² ·{' '}
                   {cabin.images?.length || 0} fotos

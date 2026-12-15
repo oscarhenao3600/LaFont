@@ -8,6 +8,8 @@ import {
   enumerateNights,
   generateReservationCode,
 } from '../utils/sanitize.js';
+import { getGoogleCalendarBlocks } from '../services/googleCalendar.js';
+import { calculateStayPricing } from '../utils/pricing.js';
 
 const router = express.Router();
 
@@ -22,6 +24,7 @@ function formatCabin(row) {
     description_es: row.description_es,
     description_en: row.description_en,
     price_per_night: row.price_per_night,
+    premium_price_per_night: Number(row.premium_price_per_night) || 0,
     max_guests: row.max_guests,
     size_sqm: row.size_sqm,
     bed_type_es: row.bed_type_es,
@@ -64,7 +67,7 @@ router.get('/bootstrap', (_req, res) => {
 /**
  * List active cabins, optionally filtered by check_in, check_out, and guests
  */
-router.get('/cabins', (req, res) => {
+router.get('/cabins', async (req, res) => {
   const { check_in, check_out, guests } = req.query;
   let cabins = queryAll(
     'SELECT * FROM cabins WHERE is_active = 1 ORDER BY sort_order ASC, id ASC'
@@ -83,6 +86,17 @@ router.get('/cabins', (req, res) => {
         [check_in, check_out]
       );
       const unavailableIds = new Set(blockedRows.map((b) => b.cabin_id));
+
+      const gcal = await getGoogleCalendarBlocks();
+      if (gcal.configured) {
+        for (const cabin of cabins) {
+          const gcalDates = gcal.byCabin.get(cabin.id);
+          if (gcalDates && nights.some((dt) => gcalDates.has(dt))) {
+            unavailableIds.add(cabin.id);
+          }
+        }
+      }
+
       cabins = cabins.map((c) => ({
         ...c,
         isAvailableForDates: !unavailableIds.has(c.id),
@@ -111,7 +125,7 @@ router.get('/cabins/:slugOrId', (req, res) => {
 /**
  * Blocked / unavailable dates for a cabin (for the interactive calendar)
  */
-router.get('/cabins/:id/availability', (req, res) => {
+router.get('/cabins/:id/availability', async (req, res) => {
   const cabinId = Number(req.params.id);
   if (!Number.isInteger(cabinId) || cabinId <= 0) {
     return res.status(400).json({ error: 'ID de cabaña inválido.' });
@@ -123,9 +137,21 @@ router.get('/cabins/:id/availability', (req, res) => {
     [cabinId, today]
   );
 
+  const dateSet = new Set(rows.map((r) => r.date));
+  const gcal = await getGoogleCalendarBlocks();
+  if (gcal.configured) {
+    const gcalDates = gcal.byCabin.get(cabinId);
+    if (gcalDates) {
+      for (const dt of gcalDates.keys()) {
+        if (dt >= today) dateSet.add(dt);
+      }
+    }
+  }
+
   return res.json({
     cabinId,
-    blockedDates: rows.map((r) => r.date),
+    blockedDates: [...dateSet].sort(),
+    googleCalendarSynced: Boolean(gcal.configured && !gcal.error),
   });
 });
 
@@ -145,7 +171,7 @@ const reservationSchema = z.object({
 /**
  * Create a pending reservation request before redirecting the guest to La Font's WhatsApp
  */
-router.post('/reservations', bookingLimiter, (req, res) => {
+router.post('/reservations', bookingLimiter, async (req, res) => {
   const parsed = reservationSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
@@ -183,15 +209,29 @@ router.post('/reservations', bookingLimiter, (req, res) => {
     });
   }
 
-  // Check for date conflicts against blocked_dates
+  // Check for date conflicts against local blocked_dates AND live Google Calendar
   const conflicts = queryAll(
     'SELECT date FROM blocked_dates WHERE cabin_id = ? AND date >= ? AND date < ?',
     [cabin.id, data.checkIn, data.checkOut]
   );
-  if (conflicts.length > 0) {
+  const conflictSet = new Set(conflicts.map((c) => c.date));
+
+  try {
+    const gcal = await getGoogleCalendarBlocks({ forceRefresh: false });
+    const gcalDates = gcal.byCabin.get(cabin.id);
+    if (gcalDates) {
+      for (const dt of nightsList) {
+        if (gcalDates.has(dt)) conflictSet.add(dt);
+      }
+    }
+  } catch {
+    // Non-blocking if Google Calendar temporarily unreachable
+  }
+
+  if (conflictSet.size > 0) {
     return res.status(409).json({
       error: 'Algunas de las fechas seleccionadas ya no están disponibles. Por favor elige otras fechas.',
-      conflictingDates: conflicts.map((c) => c.date),
+      conflictingDates: [...conflictSet].sort(),
     });
   }
 
@@ -208,7 +248,13 @@ router.post('/reservations', bookingLimiter, (req, res) => {
     }));
 
   const extrasTotal = selectedExtras.reduce((sum, item) => sum + item.price, 0);
-  const accommodationTotal = cabin.price_per_night * nightsList.length;
+  const stayPricing = calculateStayPricing(
+    data.checkIn,
+    data.checkOut,
+    cabin.price_per_night,
+    cabin.premium_price_per_night
+  );
+  const accommodationTotal = stayPricing.accommodationTotal;
   const estimatedTotal = accommodationTotal + extrasTotal;
 
   const code = generateReservationCode();

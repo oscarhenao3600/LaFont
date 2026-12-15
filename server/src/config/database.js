@@ -90,6 +90,7 @@ export async function initDatabase() {
       description_es TEXT NOT NULL DEFAULT '',
       description_en TEXT NOT NULL DEFAULT '',
       price_per_night INTEGER NOT NULL DEFAULT 0,
+      premium_price_per_night INTEGER NOT NULL DEFAULT 0,
       max_guests INTEGER NOT NULL DEFAULT 2,
       size_sqm INTEGER NOT NULL DEFAULT 60,
       bed_type_es TEXT NOT NULL DEFAULT '1 Cama King Extra Grande',
@@ -102,6 +103,7 @@ export async function initDatabase() {
       is_active INTEGER NOT NULL DEFAULT 1,
       sort_order INTEGER NOT NULL DEFAULT 0,
       ical_import_url TEXT NOT NULL DEFAULT '',
+      calendar_keywords TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -135,6 +137,7 @@ export async function initDatabase() {
       language TEXT NOT NULL DEFAULT 'es',
       status TEXT NOT NULL DEFAULT 'pending',
       admin_notes TEXT NOT NULL DEFAULT '',
+      google_event_id TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (cabin_id) REFERENCES cabins(id) ON DELETE CASCADE
@@ -155,6 +158,19 @@ export async function initDatabase() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+
+  // Non-destructive column migrations for existing databases
+  const cabinCols = new Set(queryAll('PRAGMA table_info(cabins)').map((c) => c.name));
+  if (!cabinCols.has('calendar_keywords')) {
+    db.run("ALTER TABLE cabins ADD COLUMN calendar_keywords TEXT NOT NULL DEFAULT ''");
+  }
+  if (!cabinCols.has('premium_price_per_night')) {
+    db.run('ALTER TABLE cabins ADD COLUMN premium_price_per_night INTEGER NOT NULL DEFAULT 0');
+  }
+  const reservationCols = new Set(queryAll('PRAGMA table_info(reservations)').map((c) => c.name));
+  if (!reservationCols.has('google_event_id')) {
+    db.run("ALTER TABLE reservations ADD COLUMN google_event_id TEXT NOT NULL DEFAULT ''");
+  }
 
   // Create default admin user if none exists
   const existingAdmin = queryOne('SELECT id FROM users WHERE role = ?', ['admin']);

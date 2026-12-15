@@ -9,6 +9,7 @@ import {
   Check,
   Calendar,
   MessageCircle,
+  Sparkles,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar.jsx';
 import Footer from '../components/layout/Footer.jsx';
@@ -19,6 +20,7 @@ import { api } from '../services/api.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
 import { formatCOP, formatUSD, calculateNights } from '../utils/format.js';
+import { calculateStayPricing } from '../utils/pricing.js';
 
 export default function CabinDetailPage() {
   const { slug } = useParams();
@@ -81,6 +83,13 @@ export default function CabinDetailPage() {
   }
 
   const images = cabin.images?.length > 0 ? cabin.images : ['/images/ecolodge/cabin-suite-deluxe.jpg'];
+  const hasPremiumPrice = Number(cabin.premium_price_per_night) > 0;
+  const stayPricing = calculateStayPricing(
+    checkIn,
+    checkOut,
+    cabin.price_per_night,
+    cabin.premium_price_per_night
+  );
 
   return (
     <div className="min-h-screen bg-cream-50">
@@ -103,13 +112,39 @@ export default function CabinDetailPage() {
             </h1>
             <p className="mt-2 text-base text-sage-700">{pick(cabin, 'subtitle')}</p>
           </div>
-          <div className="text-left md:text-right">
-            <span className="font-serif text-3xl font-bold text-ink">
-              {formatCOP(cabin.price_per_night)}
-            </span>
-            <span className="ml-1 text-sm text-ink-muted">{t('per_night')}</span>
-            {lang === 'en' && (
-              <p className="text-xs text-sage-600">≈ {formatUSD(cabin.price_per_night, usdRate)} USD</p>
+          <div className="flex flex-col gap-2 text-left md:items-end md:text-right">
+            <div>
+              {hasPremiumPrice && (
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  {t('weekday_rate_label')}
+                </span>
+              )}
+              <span className="font-serif text-3xl font-bold text-ink">
+                {formatCOP(cabin.price_per_night)}
+              </span>
+              <span className="ml-1 text-sm text-ink-muted">{t('per_night')}</span>
+              {lang === 'en' && (
+                <p className="text-xs text-sage-600">≈ {formatUSD(cabin.price_per_night, usdRate)} USD</p>
+              )}
+            </div>
+
+            {hasPremiumPrice && (
+              <div className="inline-flex flex-wrap items-center gap-2 rounded-2xl border border-gold-400/50 bg-amber-50/80 px-4 py-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                  {t('premium_experience_label')}
+                </span>
+                <span className="text-xs text-amber-800/80">({t('weekend_rate_hint')})</span>
+                <span className="font-serif text-xl font-bold text-ink">
+                  {formatCOP(cabin.premium_price_per_night)}
+                </span>
+                <span className="text-xs text-ink-muted">{t('per_night')}</span>
+                {lang === 'en' && (
+                  <span className="text-[11px] text-sage-700">
+                    (≈ {formatUSD(cabin.premium_price_per_night, usdRate)} USD)
+                  </span>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -222,13 +257,29 @@ export default function CabinDetailPage() {
               />
 
               {nights > 0 && (
-                <div className="flex items-center justify-between rounded-2xl bg-sage-50 px-4 py-3 text-sm">
-                  <span className="text-sage-800">
-                    {nights} {nights === 1 ? t('night_singular') : t('night_plural')}
-                  </span>
-                  <span className="font-serif text-xl font-bold text-sage-900">
-                    {formatCOP(nights * cabin.price_per_night)}
-                  </span>
+                <div className="space-y-1.5 rounded-2xl bg-sage-50 px-4 py-3 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-sage-800">
+                      {nights} {nights === 1 ? t('night_singular') : t('night_plural')}
+                    </span>
+                    <span className="font-serif text-xl font-bold text-sage-900">
+                      {formatCOP(stayPricing.accommodationTotal)}
+                    </span>
+                  </div>
+                  {stayPricing.premiumNights > 0 && (
+                    <div className="text-[11px] text-sage-700">
+                      {stayPricing.standardNights > 0 && (
+                        <span>
+                          {stayPricing.standardNights} {t('weekday_rate_label').toLowerCase()} (
+                          {formatCOP(stayPricing.standardRate)}) ·{' '}
+                        </span>
+                      )}
+                      <span className="font-semibold text-amber-900">
+                        {stayPricing.premiumNights} {t('premium_experience_label')} (
+                        {formatCOP(stayPricing.premiumRate)})
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 

@@ -76,7 +76,8 @@ export const api = {
     request(`/api/admin/cabins/${id}`, { method: 'PUT', body: payload }),
   deleteCabin: (id) => request(`/api/admin/cabins/${id}`, { method: 'DELETE' }),
 
-  getBlockedDates: (cabinId) => request(`/api/admin/cabins/${cabinId}/blocked-dates`),
+  getBlockedDates: (cabinId, refresh = false) =>
+    request(`/api/admin/cabins/${cabinId}/blocked-dates${refresh ? '?refresh=1' : ''}`),
   blockDates: (cabinId, payload) =>
     request(`/api/admin/cabins/${cabinId}/blocked-dates`, { method: 'POST', body: payload }),
   unblockDates: (cabinId, dates) =>
@@ -101,4 +102,6 @@ export const api = {
   updateSettings: (payload) => request('/api/admin/settings', { method: 'PUT', body: payload }),
   getAuditLogs: () => request('/api/admin/audit-logs'),
   getIcalStatus: () => request('/api/ical/status'),
+  getGoogleCalendarStatus: () => request('/api/admin/google-calendar/status'),
+  syncGoogleCalendar: () => request('/api/admin/google-calendar/sync', { method: 'POST' }),
 };

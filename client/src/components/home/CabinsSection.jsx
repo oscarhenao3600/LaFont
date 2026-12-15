@@ -10,10 +10,12 @@ import {
   Calendar,
   ArrowRight,
   Coffee,
+  Sparkles,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { formatCOP, formatUSD, formatHumanDate, calculateNights } from '../../utils/format.js';
+import { calculateStayPricing } from '../../utils/pricing.js';
 
 export default function CabinsSection({ cabinsList, activeSearch, onClearSearch, onSelectCabinToBook }) {
   const { lang, t, pick } = useLanguage();
@@ -173,29 +175,79 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
 
                     {/* Price & Actions */}
                     <div className="mt-auto pt-6">
-                      <div className="flex items-baseline justify-between">
-                        <div>
-                          <span className="font-serif text-2xl font-bold text-ink">
-                            {formatCOP(cabin.price_per_night)}
-                          </span>
-                          <span className="ml-1 text-xs text-ink-muted">{t('per_night')}</span>
-                          {lang === 'en' && (
-                            <p className="text-[11px] text-sage-600">
-                              ≈ {formatUSD(cabin.price_per_night, usdRate)} USD
-                            </p>
-                          )}
-                        </div>
-                        {searchNights > 0 && !isUnavailable && (
-                          <div className="text-right">
-                            <span className="text-[11px] uppercase tracking-wider text-ink-muted">
-                              {searchNights} {searchNights === 1 ? t('night_singular') : t('night_plural')}
-                            </span>
-                            <div className="text-sm font-semibold text-sage-700">
-                              {formatCOP(cabin.price_per_night * searchNights)}
+                      {(() => {
+                        const hasPremiumPrice = Number(cabin.premium_price_per_night) > 0;
+                        const stayEstimate =
+                          searchNights > 0 && activeSearch
+                            ? calculateStayPricing(
+                                activeSearch.checkIn,
+                                activeSearch.checkOut,
+                                cabin.price_per_night,
+                                cabin.premium_price_per_night
+                              )
+                            : null;
+
+                        return (
+                          <div className="space-y-2.5">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <div>
+                                {hasPremiumPrice && (
+                                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                                    {t('weekday_rate_label')}
+                                  </span>
+                                )}
+                                <span className="font-serif text-2xl font-bold text-ink">
+                                  {formatCOP(cabin.price_per_night)}
+                                </span>
+                                <span className="ml-1 text-xs text-ink-muted">{t('per_night')}</span>
+                                {lang === 'en' && (
+                                  <p className="text-[11px] text-sage-600">
+                                    ≈ {formatUSD(cabin.price_per_night, usdRate)} USD
+                                  </p>
+                                )}
+                              </div>
+                              {stayEstimate && !isUnavailable && (
+                                <div className="text-right">
+                                  <span className="text-[11px] uppercase tracking-wider text-ink-muted">
+                                    {searchNights}{' '}
+                                    {searchNights === 1 ? t('night_singular') : t('night_plural')}
+                                  </span>
+                                  <div className="text-sm font-semibold text-sage-700">
+                                    {formatCOP(stayEstimate.accommodationTotal)}
+                                  </div>
+                                </div>
+                              )}
                             </div>
+
+                            {hasPremiumPrice && (
+                              <div className="flex items-center justify-between gap-2 rounded-2xl border border-gold-400/40 bg-gradient-to-r from-amber-50/80 to-cream-100 px-3.5 py-2.5">
+                                <div className="min-w-0">
+                                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                                    <span>{t('premium_experience_label')}</span>
+                                  </div>
+                                  <p className="text-[11px] text-amber-800/80">
+                                    {t('weekend_rate_hint')}
+                                  </p>
+                                </div>
+                                <div className="shrink-0 text-right">
+                                  <span className="font-serif text-lg font-bold text-ink">
+                                    {formatCOP(cabin.premium_price_per_night)}
+                                  </span>
+                                  <span className="ml-1 text-[11px] text-ink-muted">
+                                    {t('per_night')}
+                                  </span>
+                                  {lang === 'en' && (
+                                    <p className="text-[10px] text-sage-700">
+                                      ≈ {formatUSD(cabin.premium_price_per_night, usdRate)} USD
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
+                        );
+                      })()}
 
                       <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
                         <button

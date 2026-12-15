@@ -1,15 +1,15 @@
 import express from 'express';
 import { queryAll, queryOne } from '../config/database.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { getGoogleCalendarBlocks } from '../services/googleCalendar.js';
 
 const router = express.Router();
 
 /**
  * Phase 2 Ready: RFC 5545 iCal (.ics) Feed Export per Cabin
- * Can be pasted into Booking.com Extranet ("Sync Calendars -> Import Calendar")
- * so dates blocked in La Font automatically sync to Booking.com!
+ * Includes both local blocks and synced Google Calendar blocks.
  */
-router.get('/cabin/:id.ics', (req, res) => {
+router.get('/cabin/:id.ics', async (req, res) => {
   const cabinId = Number(req.params.id);
   const cabin = queryOne('SELECT id, slug, name_es FROM cabins WHERE id = ?', [cabinId]);
   if (!cabin) {
@@ -22,6 +22,16 @@ router.get('/cabin/:id.ics', (req, res) => {
     [cabinId, today]
   );
 
+  const dateSet = new Set(blocked.map((r) => r.date));
+  const gcal = await getGoogleCalendarBlocks();
+  const gcalDates = gcal.byCabin.get(cabinId);
+  if (gcalDates) {
+    for (const dt of gcalDates.keys()) {
+      if (dt >= today) dateSet.add(dt);
+    }
+  }
+  const allDates = [...dateSet].sort();
+
   const dtStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   const lines = [
     'BEGIN:VCALENDAR',
@@ -32,9 +42,9 @@ router.get('/cabin/:id.ics', (req, res) => {
     `X-WR-CALNAME:La Font Ecolodge - ${cabin.name_es}`,
   ];
 
-  for (const row of blocked) {
-    const startCompact = row.date.replace(/-/g, '');
-    const nextDay = new Date(`${row.date}T00:00:00Z`);
+  for (const dateStr of allDates) {
+    const startCompact = dateStr.replace(/-/g, '');
+    const nextDay = new Date(`${dateStr}T00:00:00Z`);
     nextDay.setUTCDate(nextDay.getUTCDate() + 1);
     const endCompact = nextDay.toISOString().slice(0, 10).replace(/-/g, '');
 

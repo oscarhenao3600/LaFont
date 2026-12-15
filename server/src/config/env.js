@@ -7,8 +7,43 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+// Fallback to root .env if host platform writes environment variables to project root
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const isProd = process.env.NODE_ENV === 'production';
+
+function parseGoogleServiceAccount() {
+  const rawJson = (process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '').trim();
+  if (rawJson) {
+    try {
+      const decoded = rawJson.startsWith('{')
+        ? rawJson
+        : Buffer.from(rawJson, 'base64').toString('utf8');
+      const parsed = JSON.parse(decoded);
+      if (parsed.client_email && parsed.private_key) {
+        return {
+          clientEmail: String(parsed.client_email).trim(),
+          privateKey: String(parsed.private_key).replace(/\\n/g, '\n').trim(),
+        };
+      }
+    } catch {
+      console.warn('[GOOGLE_CALENDAR] Invalid GOOGLE_SERVICE_ACCOUNT_JSON format');
+    }
+  }
+
+  const clientEmail = (process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '').trim();
+  const privateKey = (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\\n/g, '\n');
+
+  if (clientEmail && privateKey) {
+    return { clientEmail, privateKey };
+  }
+  return { clientEmail: '', privateKey: '' };
+}
+
+const googleServiceAccount = parseGoogleServiceAccount();
 
 // Ensure strong JWT secret even in local dev
 const jwtSecret =
@@ -36,4 +71,9 @@ export const env = {
   adminInitialPassword: process.env.ADMIN_INITIAL_PASSWORD || 'LaFont2026!Secure',
   dataDir: process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(__dirname, '../../data'),
   uploadsDir: process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.resolve(__dirname, '../../uploads'),
+  googleCalendarId: (process.env.GOOGLE_CALENDAR_ID || '').trim(),
+  googleServiceAccountEmail: googleServiceAccount.clientEmail,
+  googleServiceAccountPrivateKey: googleServiceAccount.privateKey,
+  googleCalendarTimeZone: (process.env.GOOGLE_CALENDAR_TIMEZONE || 'America/Bogota').trim(),
+  googleCalendarCacheSeconds: Math.max(10, Number(process.env.GOOGLE_CALENDAR_CACHE_SECONDS) || 45),
 };

@@ -16,11 +16,51 @@ import {
   enumerateNights,
   generateReservationCode,
 } from '../utils/sanitize.js';
+import {
+  getGoogleCalendarBlocks,
+  getGoogleCalendarConfig,
+  invalidateGoogleCalendarCache,
+  createGoogleCalendarEvent,
+  deleteGoogleCalendarEvent,
+} from '../services/googleCalendar.js';
+import { calculateStayPricing } from '../utils/pricing.js';
 
 const router = express.Router();
 
 // All routes in this module require valid Administrator role
 router.use(requireAdmin);
+
+async function getMergedBlockedDatesForCabin(cabinId, { forceRefresh = false } = {}) {
+  const localRows = queryAll(
+    'SELECT * FROM blocked_dates WHERE cabin_id = ? ORDER BY date ASC',
+    [cabinId]
+  );
+  const gcal = await getGoogleCalendarBlocks({ forceRefresh });
+  const mergedMap = new Map();
+
+  for (const row of localRows) {
+    mergedMap.set(row.date, { ...row, readonly: false });
+  }
+
+  const gcalDates = gcal.byCabin.get(cabinId);
+  if (gcalDates) {
+    for (const [dt, entry] of gcalDates.entries()) {
+      if (!mergedMap.has(dt)) {
+        mergedMap.set(dt, entry);
+      }
+    }
+  }
+
+  const blockedDates = [...mergedMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    blockedDates,
+    googleCalendar: {
+      configured: gcal.configured,
+      fetchedAt: gcal.fetchedAt,
+      error: gcal.error,
+    },
+  };
+}
 
 function formatCabin(row) {
   return {
@@ -33,6 +73,7 @@ function formatCabin(row) {
     description_es: row.description_es,
     description_en: row.description_en,
     price_per_night: row.price_per_night,
+    premium_price_per_night: Number(row.premium_price_per_night) || 0,
     max_guests: row.max_guests,
     size_sqm: row.size_sqm,
     bed_type_es: row.bed_type_es,
@@ -45,6 +86,7 @@ function formatCabin(row) {
     is_active: Boolean(row.is_active),
     sort_order: row.sort_order,
     ical_import_url: row.ical_import_url || '',
+    calendar_keywords: row.calendar_keywords || '',
     updated_at: row.updated_at,
   };
 }
@@ -122,6 +164,7 @@ const cabinSchema = z.object({
   description_es: z.string().max(3000).optional().default(''),
   description_en: z.string().max(3000).optional().default(''),
   price_per_night: z.number().int().min(0).max(50000000),
+  premium_price_per_night: z.number().int().min(0).max(50000000).optional().default(0),
   max_guests: z.number().int().min(1).max(20),
   size_sqm: z.number().int().min(10).max(1000).optional().default(65),
   bed_type_es: z.string().max(120).optional().default('1 Cama King'),
@@ -138,6 +181,7 @@ const cabinSchema = z.object({
   is_active: z.boolean().optional().default(true),
   sort_order: z.number().int().min(0).max(999).optional().default(0),
   ical_import_url: z.string().max(1000).optional().default(''),
+  calendar_keywords: z.string().max(500).optional().default(''),
 });
 
 router.post('/cabins', (req, res) => {
@@ -158,9 +202,9 @@ router.post('/cabins', (req, res) => {
   const result = execute(
     `INSERT INTO cabins (
       slug, name_es, name_en, subtitle_es, subtitle_en, description_es, description_en,
-      price_per_night, max_guests, size_sqm, bed_type_es, bed_type_en, view_es, view_en,
-      amenities_json, images_json, featured, is_active, sort_order, ical_import_url
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      price_per_night, premium_price_per_night, max_guests, size_sqm, bed_type_es, bed_type_en, view_es, view_en,
+      amenities_json, images_json, featured, is_active, sort_order, ical_import_url, calendar_keywords
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       slug,
       sanitizeText(d.name_es, 120),
@@ -170,6 +214,7 @@ router.post('/cabins', (req, res) => {
       sanitizeText(d.description_es, 3000),
       sanitizeText(d.description_en, 3000),
       d.price_per_night,
+      d.premium_price_per_night || 0,
       d.max_guests,
       d.size_sqm,
       sanitizeText(d.bed_type_es, 120),
@@ -182,6 +227,7 @@ router.post('/cabins', (req, res) => {
       d.is_active ? 1 : 0,
       d.sort_order,
       sanitizeUrl(d.ical_import_url),
+      sanitizeText(d.calendar_keywords, 500),
     ]
   );
 
@@ -208,10 +254,10 @@ router.put('/cabins/:id', (req, res) => {
   execute(
     `UPDATE cabins SET
       name_es = ?, name_en = ?, subtitle_es = ?, subtitle_en = ?,
-      description_es = ?, description_en = ?, price_per_night = ?,
+      description_es = ?, description_en = ?, price_per_night = ?, premium_price_per_night = ?,
       max_guests = ?, size_sqm = ?, bed_type_es = ?, bed_type_en = ?,
       view_es = ?, view_en = ?, amenities_json = ?, images_json = ?,
-      featured = ?, is_active = ?, sort_order = ?, ical_import_url = ?,
+      featured = ?, is_active = ?, sort_order = ?, ical_import_url = ?, calendar_keywords = ?,
       updated_at = datetime('now')
      WHERE id = ?`,
     [
@@ -222,6 +268,7 @@ router.put('/cabins/:id', (req, res) => {
       sanitizeText(d.description_es, 3000),
       sanitizeText(d.description_en, 3000),
       d.price_per_night,
+      d.premium_price_per_night || 0,
       d.max_guests,
       d.size_sqm,
       sanitizeText(d.bed_type_es, 120),
@@ -234,6 +281,7 @@ router.put('/cabins/:id', (req, res) => {
       d.is_active ? 1 : 0,
       d.sort_order,
       sanitizeUrl(d.ical_import_url),
+      sanitizeText(d.calendar_keywords, 500),
       id,
     ]
   );
@@ -254,18 +302,16 @@ router.delete('/cabins/:id', (req, res) => {
 });
 
 /**
- * Availability & Manual Blocked Dates per Cabin
+ * Availability & Manual Blocked Dates per Cabin (merged with live Google Calendar)
  */
-router.get('/cabins/:id/blocked-dates', (req, res) => {
+router.get('/cabins/:id/blocked-dates', async (req, res) => {
   const cabinId = Number(req.params.id);
-  const rows = queryAll(
-    'SELECT * FROM blocked_dates WHERE cabin_id = ? ORDER BY date ASC',
-    [cabinId]
-  );
-  return res.json({ blockedDates: rows });
+  const forceRefresh = req.query.refresh === '1';
+  const result = await getMergedBlockedDatesForCabin(cabinId, { forceRefresh });
+  return res.json(result);
 });
 
-router.post('/cabins/:id/blocked-dates', (req, res) => {
+router.post('/cabins/:id/blocked-dates', async (req, res) => {
   const cabinId = Number(req.params.id);
   const cabin = queryOne('SELECT id, name_es FROM cabins WHERE id = ?', [cabinId]);
   if (!cabin) return res.status(404).json({ error: 'Cabaña no encontrada.' });
@@ -311,11 +357,11 @@ router.post('/cabins/:id/blocked-dates', (req, res) => {
     getClientIp(req)
   );
 
-  const updated = queryAll('SELECT * FROM blocked_dates WHERE cabin_id = ? ORDER BY date ASC', [cabinId]);
-  return res.json({ blockedDates: updated });
+  const result = await getMergedBlockedDatesForCabin(cabinId);
+  return res.json(result);
 });
 
-router.delete('/cabins/:id/blocked-dates', (req, res) => {
+router.delete('/cabins/:id/blocked-dates', async (req, res) => {
   const cabinId = Number(req.params.id);
   const { dates } = req.body || {};
   if (!Array.isArray(dates) || dates.length === 0) {
@@ -329,8 +375,8 @@ router.delete('/cabins/:id/blocked-dates', (req, res) => {
   execute('SELECT 1', [], true);
 
   logAudit(req.user.email, 'UNBLOCK_DATES', `Cabin #${cabinId}: ${validDates.join(', ')}`, getClientIp(req));
-  const updated = queryAll('SELECT * FROM blocked_dates WHERE cabin_id = ? ORDER BY date ASC', [cabinId]);
-  return res.json({ blockedDates: updated });
+  const result = await getMergedBlockedDatesForCabin(cabinId);
+  return res.json(result);
 });
 
 /**
@@ -361,7 +407,7 @@ router.get('/reservations', (req, res) => {
   });
 });
 
-router.patch('/reservations/:id', (req, res) => {
+router.patch('/reservations/:id', async (req, res) => {
   const id = Number(req.params.id);
   const reservation = queryOne('SELECT * FROM reservations WHERE id = ?', [id]);
   if (!reservation) return res.status(404).json({ error: 'Reserva no encontrada.' });
@@ -373,7 +419,9 @@ router.patch('/reservations/:id', (req, res) => {
   const nextNotes =
     typeof admin_notes === 'string' ? sanitizeText(admin_notes, 500) : reservation.admin_notes;
 
-  // When confirming a reservation, automatically block those cabin dates on the calendar!
+  let nextGoogleEventId = reservation.google_event_id || '';
+
+  // When confirming a reservation, automatically block those cabin dates and sync to Google Calendar!
   if (nextStatus === 'confirmed' && reservation.status !== 'confirmed') {
     const nights = enumerateNights(reservation.check_in, reservation.check_out);
     const conflicts = queryAll(
@@ -393,16 +441,31 @@ router.patch('/reservations/:id', (req, res) => {
         false
       );
     }
+
+    if (!nextGoogleEventId) {
+      const cabin = queryOne('SELECT id, name_es FROM cabins WHERE id = ?', [reservation.cabin_id]);
+      if (cabin) {
+        const createdEventId = await createGoogleCalendarEvent({
+          cabin,
+          reservation: { ...reservation, admin_notes: nextNotes },
+        });
+        if (createdEventId) nextGoogleEventId = createdEventId;
+      }
+    }
   }
 
-  // When cancelling or reverting to pending, release dates tied to this reservation
+  // When cancelling or reverting to pending, release dates tied to this reservation and remove Google Calendar event
   if (nextStatus !== 'confirmed' && reservation.status === 'confirmed') {
     execute('DELETE FROM blocked_dates WHERE reservation_id = ?', [reservation.id], false);
+    if (nextGoogleEventId) {
+      await deleteGoogleCalendarEvent(nextGoogleEventId);
+      nextGoogleEventId = '';
+    }
   }
 
   execute(
-    'UPDATE reservations SET status = ?, admin_notes = ?, updated_at = datetime("now") WHERE id = ?',
-    [nextStatus, nextNotes, id]
+    'UPDATE reservations SET status = ?, admin_notes = ?, google_event_id = ?, updated_at = datetime("now") WHERE id = ?',
+    [nextStatus, nextNotes, nextGoogleEventId, id]
   );
 
   logAudit(
@@ -422,7 +485,7 @@ router.patch('/reservations/:id', (req, res) => {
   });
 });
 
-router.post('/reservations/manual', (req, res) => {
+router.post('/reservations/manual', async (req, res) => {
   const { cabinId, guestName, guestEmail = '', guestPhone = '', checkIn, checkOut, guestsCount = 2, adminNotes = '' } =
     req.body || {};
   const cabin = queryOne('SELECT * FROM cabins WHERE id = ?', [Number(cabinId)]);
@@ -444,26 +507,50 @@ router.post('/reservations/manual', (req, res) => {
 
   const code = generateReservationCode();
   const cleanName = sanitizeText(guestName || 'Reserva directa', 120);
-  const total = cabin.price_per_night * nights.length;
+  const cleanEmail = sanitizeText(guestEmail, 150);
+  const cleanPhone = sanitizeText(guestPhone, 40);
+  const cleanNotes = sanitizeText(adminNotes, 400);
+  const total = calculateStayPricing(
+    checkIn,
+    checkOut,
+    cabin.price_per_night,
+    cabin.premium_price_per_night
+  ).accommodationTotal;
+
+  const googleEventId =
+    (await createGoogleCalendarEvent({
+      cabin,
+      reservation: {
+        code,
+        guest_name: cleanName,
+        guest_email: cleanEmail,
+        guest_phone: cleanPhone,
+        check_in: checkIn,
+        check_out: checkOut,
+        guests_count: Math.max(1, Number(guestsCount) || 2),
+        admin_notes: cleanNotes,
+      },
+    })) || '';
 
   const ins = execute(
     `INSERT INTO reservations (
       code, cabin_id, guest_name, guest_email, guest_phone,
       check_in, check_out, nights, guests_count, extras_json,
-      estimated_total, special_requests, language, status, admin_notes
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, '', 'es', 'confirmed', ?)`,
+      estimated_total, special_requests, language, status, admin_notes, google_event_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, '', 'es', 'confirmed', ?, ?)`,
     [
       code,
       cabin.id,
       cleanName,
-      sanitizeText(guestEmail, 150),
-      sanitizeText(guestPhone, 40),
+      cleanEmail,
+      cleanPhone,
       checkIn,
       checkOut,
       nights.length,
       Math.max(1, Number(guestsCount) || 2),
       total,
-      sanitizeText(adminNotes, 400),
+      cleanNotes,
+      googleEventId,
     ],
     false
   );
@@ -479,13 +566,16 @@ router.post('/reservations/manual', (req, res) => {
   execute('SELECT 1', [], true);
 
   logAudit(req.user.email, 'CREATE_MANUAL_RESERVATION', `${code} (${cabin.name_es})`, getClientIp(req));
-  return res.status(201).json({ ok: true, code });
+  return res.status(201).json({ ok: true, code, googleEventId });
 });
 
-router.delete('/reservations/:id', (req, res) => {
+router.delete('/reservations/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const existing = queryOne('SELECT code FROM reservations WHERE id = ?', [id]);
+  const existing = queryOne('SELECT code, google_event_id FROM reservations WHERE id = ?', [id]);
   if (!existing) return res.status(404).json({ error: 'Reserva no encontrada.' });
+  if (existing.google_event_id) {
+    await deleteGoogleCalendarEvent(existing.google_event_id);
+  }
   execute('DELETE FROM blocked_dates WHERE reservation_id = ?', [id], false);
   execute('DELETE FROM reservations WHERE id = ?', [id]);
   logAudit(req.user.email, 'DELETE_RESERVATION', existing.code, getClientIp(req));
@@ -572,6 +662,9 @@ const ALLOWED_SETTINGS = new Set([
   'map_lat',
   'map_lng',
   'ical_auto_sync_enabled',
+  'google_calendar_id',
+  'google_calendar_unmatched_behavior',
+  'google_calendar_write_enabled',
 ]);
 
 router.get('/settings', (_req, res) => {
@@ -602,12 +695,61 @@ router.put('/settings', (req, res) => {
     updatedKeys.push(key);
   }
   execute('SELECT 1', [], true);
+  if (
+    updatedKeys.includes('google_calendar_id') ||
+    updatedKeys.includes('google_calendar_unmatched_behavior') ||
+    updatedKeys.includes('google_calendar_write_enabled')
+  ) {
+    invalidateGoogleCalendarCache();
+  }
   logAudit(req.user.email, 'UPDATE_SETTINGS', updatedKeys.join(', '), getClientIp(req));
 
   const rows = queryAll('SELECT key, value FROM site_settings');
   const settings = {};
   for (const r of rows) settings[r.key] = r.value;
   return res.json({ settings });
+});
+
+/**
+ * Google Calendar API Status & Live Manual Sync / Diagnostics
+ */
+router.get('/google-calendar/status', async (_req, res) => {
+  const config = getGoogleCalendarConfig();
+  const data = await getGoogleCalendarBlocks({ forceRefresh: false });
+  return res.json({
+    config,
+    fetchedAt: data.fetchedAt,
+    error: data.error,
+    events: data.eventsSummary.slice(0, 50),
+  });
+});
+
+router.post('/google-calendar/sync', async (req, res) => {
+  const config = getGoogleCalendarConfig();
+  if (!config.configured) {
+    return res.status(400).json({
+      error: !config.hasCredentials
+        ? 'Faltan las credenciales de Cuenta de Servicio (GOOGLE_SERVICE_ACCOUNT_JSON) en las variables de entorno del servidor.'
+        : 'Falta configurar el ID del calendario de Google (GOOGLE_CALENDAR_ID).',
+      config,
+    });
+  }
+
+  const data = await getGoogleCalendarBlocks({ forceRefresh: true });
+  logAudit(
+    req.user.email,
+    'GOOGLE_CALENDAR_SYNC',
+    data.error ? `Error: ${data.error}` : `${data.eventsSummary.length} evento(s) sincronizado(s)`,
+    getClientIp(req)
+  );
+
+  return res.json({
+    ok: !data.error,
+    config,
+    fetchedAt: data.fetchedAt,
+    error: data.error,
+    events: data.eventsSummary.slice(0, 50),
+  });
 });
 
 /**

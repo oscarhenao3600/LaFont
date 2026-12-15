@@ -16,6 +16,7 @@ import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import AvailabilityCalendar from './AvailabilityCalendar.jsx';
 import { calculateNights, formatCOP, formatUSD, formatHumanDate } from '../../utils/format.js';
+import { calculateStayPricing } from '../../utils/pricing.js';
 import { buildReservationWhatsAppUrl } from '../../utils/whatsapp.js';
 
 export default function BookingModal({
@@ -79,7 +80,13 @@ export default function BookingModal({
   }, []);
 
   const nights = calculateNights(checkIn, checkOut);
-  const accommodationTotal = nights * cabin.price_per_night;
+  const stayPricing = calculateStayPricing(
+    checkIn,
+    checkOut,
+    cabin.price_per_night,
+    cabin.premium_price_per_night
+  );
+  const accommodationTotal = stayPricing.accommodationTotal;
   const extrasTotal = addableExperiences
     .filter((ex) => selectedExtras.includes(ex.id))
     .reduce((sum, ex) => sum + (Number(ex.price) || 0), 0);
@@ -295,13 +302,44 @@ export default function BookingModal({
 
                 {/* Price Breakdown */}
                 <div className="rounded-2xl bg-sage-900 p-5 text-cream-100">
-                  <div className="flex items-center justify-between text-xs text-cream-200/80">
-                    <span>
-                      {formatCOP(cabin.price_per_night)} × {nights}{' '}
-                      {nights === 1 ? t('night_singular') : t('night_plural')}
-                    </span>
-                    <span>{formatCOP(accommodationTotal)}</span>
-                  </div>
+                  {stayPricing.premiumNights > 0 ? (
+                    <div className="space-y-1.5">
+                      {stayPricing.standardNights > 0 && (
+                        <div className="flex items-center justify-between text-xs text-cream-200/80">
+                          <span>
+                            {formatCOP(stayPricing.standardRate)} × {stayPricing.standardNights}{' '}
+                            {stayPricing.standardNights === 1
+                              ? t('night_singular')
+                              : t('night_plural')}{' '}
+                            ({t('weekday_rate_label')})
+                          </span>
+                          <span>
+                            {formatCOP(stayPricing.standardNights * stayPricing.standardRate)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between text-xs text-amber-200">
+                        <span>
+                          {formatCOP(stayPricing.premiumRate)} × {stayPricing.premiumNights}{' '}
+                          {stayPricing.premiumNights === 1
+                            ? t('night_singular')
+                            : t('night_plural')}{' '}
+                          ({t('premium_experience_label')})
+                        </span>
+                        <span>
+                          {formatCOP(stayPricing.premiumNights * stayPricing.premiumRate)}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between text-xs text-cream-200/80">
+                      <span>
+                        {formatCOP(cabin.price_per_night)} × {nights}{' '}
+                        {nights === 1 ? t('night_singular') : t('night_plural')}
+                      </span>
+                      <span>{formatCOP(accommodationTotal)}</span>
+                    </div>
+                  )}
                   {extrasTotal > 0 && (
                     <div className="mt-2 flex items-center justify-between text-xs text-cream-200/80">
                       <span>{lang === 'en' ? 'Experiences' : 'Experiencias'}</span>

@@ -57,6 +57,9 @@ const UI_STRINGS = {
     add_experience: 'Agregar a mi reserva',
     added_experience: 'Incluida',
     included_breakfast: 'Desayuno incluido',
+    weekday_rate_label: 'Entre semana',
+    premium_experience_label: 'Experiencia Premium',
+    weekend_rate_hint: 'Fin de semana y festivos',
   },
   en: {
     nav_home: 'Home',
@@ -114,6 +117,9 @@ const UI_STRINGS = {
     add_experience: 'Add to stay',
     added_experience: 'Selected',
     included_breakfast: 'Breakfast included',
+    weekday_rate_label: 'Weekdays',
+    premium_experience_label: 'Premium Experience',
+    weekend_rate_hint: 'Weekends & holidays',
   },
 };
 
