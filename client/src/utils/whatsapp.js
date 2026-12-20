@@ -14,6 +14,21 @@ export function buildReservationWhatsAppUrl({ reservation, whatsappNumber, greet
         ? '  • None selected'
         : '  • Ninguna adicional';
 
+  const hasPremiumBreakdown = Number(reservation.premiumNights) > 0;
+  const nightsBreakdownLine = hasPremiumBreakdown
+    ? isEn
+      ? `*Nights Breakdown:* ${
+          reservation.standardNights > 0
+            ? `${reservation.standardNights} weekday (${formatCOP(reservation.standardRate)}) + `
+            : ''
+        }${reservation.premiumNights} Premium Experience (${formatCOP(reservation.premiumRate)})`
+      : `*Detalle de noches:* ${
+          reservation.standardNights > 0
+            ? `${reservation.standardNights} entre semana (${formatCOP(reservation.standardRate)}) + `
+            : ''
+        }${reservation.premiumNights} Experiencia Premium (${formatCOP(reservation.premiumRate)})`
+    : null;
+
   const lines = isEn
     ? [
         greeting || 'Hello La Font Ecolodge 🌿, I would like to confirm my reservation and coordinate payment:',
@@ -23,6 +38,7 @@ export function buildReservationWhatsAppUrl({ reservation, whatsappNumber, greet
         `*Check-in:* ${formatHumanDate(reservation.checkIn, 'en')}`,
         `*Check-out:* ${formatHumanDate(reservation.checkOut, 'en')}`,
         `*Nights:* ${reservation.nights}`,
+        nightsBreakdownLine,
         `*Guests:* ${reservation.guestsCount}`,
         `*Add-on Experiences:*\n${extrasText}`,
         `*Estimated Total:* ${formatCOP(reservation.estimatedTotal)} COP`,
@@ -42,6 +58,7 @@ export function buildReservationWhatsAppUrl({ reservation, whatsappNumber, greet
         `*Llegada (Check-in):* ${formatHumanDate(reservation.checkIn, 'es')}`,
         `*Salida (Check-out):* ${formatHumanDate(reservation.checkOut, 'es')}`,
         `*Noches:* ${reservation.nights}`,
+        nightsBreakdownLine,
         `*Huéspedes:* ${reservation.guestsCount}`,
         `*Experiencias adicionales:*\n${extrasText}`,
         `*Valor total estimado:* ${formatCOP(reservation.estimatedTotal)} COP`,

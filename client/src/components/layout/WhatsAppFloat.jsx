@@ -16,12 +16,10 @@ export default function WhatsAppFloat() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="WhatsApp La Font Ecolodge"
-      className="group fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-full bg-[#25D366] px-4 py-3 text-white shadow-luxury transition-all duration-300 hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-7 sm:right-7 sm:px-5"
+      className="group fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-white shadow-luxury transition-all duration-300 hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-6 sm:right-6 sm:px-5"
     >
-      <MessageCircle className="h-5 w-5 fill-current" />
-      <span className="hidden text-xs font-semibold tracking-wide sm:inline">
-        {lang === 'en' ? 'Concierge WhatsApp' : 'WhatsApp La Font'}
-      </span>
+      <MessageCircle className="h-5 w-5 shrink-0 fill-current" />
+      <span className="text-xs font-semibold tracking-wide">WhatsApp</span>
     </a>
   );
 }

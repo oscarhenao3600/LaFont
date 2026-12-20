@@ -35,7 +35,9 @@ export function getClientIp(req) {
 
 export function safeErrorHandler(err, req, res, _next) {
   if (err?.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ error: 'El archivo supera el tamaño máximo permitido (8 MB).' });
+    return res
+      .status(400)
+      .json({ error: 'El archivo supera el tamaño máximo permitido (60 MB para videos cortos, 8 MB para imágenes).' });
   }
   if (err?.message && err.message.startsWith('UPLOAD_ERROR:')) {
     return res.status(400).json({ error: err.message.replace('UPLOAD_ERROR:', '').trim() });

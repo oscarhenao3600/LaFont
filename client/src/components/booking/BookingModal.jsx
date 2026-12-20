@@ -50,7 +50,7 @@ export default function BookingModal({
   const [createdResult, setCreatedResult] = useState(null);
 
   const addableExperiences = (sections.experiences?.items || []).filter(
-    (item) => item.addable_to_booking
+    (item) => item.addable_to_booking && !item.coming_soon
   );
 
   useEffect(() => {
@@ -163,16 +163,16 @@ export default function BookingModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2.5 backdrop-blur-sm sm:p-6"
     >
-      <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[2rem] bg-cream-50 shadow-2xl">
+      <div className="relative flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-cream-50 shadow-2xl sm:rounded-[2rem]">
         {/* Top Modal Header */}
-        <div className="flex items-center justify-between border-b border-sage-200 bg-white px-6 py-4 sm:px-8">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sage-600">
+        <div className="flex items-center justify-between gap-3 border-b border-sage-200 bg-white px-4 py-3.5 sm:px-8 sm:py-4">
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-sage-600 sm:text-[11px] sm:tracking-[0.2em]">
               {lang === 'en' ? 'Direct Reservation' : 'Reserva Directa'} · La Font Ecolodge
             </p>
-            <h2 className="font-serif text-2xl font-semibold text-ink">
+            <h2 className="truncate font-serif text-xl font-semibold text-ink sm:text-2xl">
               {pick(cabin, 'name')}
             </h2>
           </div>
@@ -180,14 +180,14 @@ export default function BookingModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-full p-2 text-ink-muted transition-colors hover:bg-sage-100 hover:text-ink"
+            className="shrink-0 rounded-full p-2 text-ink-muted transition-colors hover:bg-sage-100 hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Stepper Bar */}
-        <div className="flex items-center justify-center gap-3 border-b border-sage-100 bg-cream-100/70 px-6 py-3 text-xs font-medium">
+        <div className="flex items-center justify-center gap-2.5 border-b border-sage-100 bg-cream-100/70 px-4 py-2.5 text-xs font-medium sm:gap-3 sm:px-6 sm:py-3">
           {[
             { num: 1, label: t('booking_step1') },
             { num: 2, label: t('booking_step2') },
@@ -218,7 +218,7 @@ export default function BookingModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-8">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8">
           {error && (
             <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
@@ -227,13 +227,14 @@ export default function BookingModal({
 
           {/* STEP 1: Dates, Guests & Optional Experiences */}
           {step === 1 && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-7">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+              <div className="min-w-0 lg:col-span-7">
                 <AvailabilityCalendar
                   blockedDates={blockedDates}
                   checkIn={checkIn}
                   checkOut={checkOut}
                   loading={loadingCal}
+                  hasPremiumRate={Number(cabin.premium_price_per_night) > 0}
                   onRangeChange={({ checkIn: ci, checkOut: co }) => {
                     setCheckIn(ci);
                     setCheckOut(co);
@@ -242,11 +243,11 @@ export default function BookingModal({
                 />
               </div>
 
-              <div className="flex flex-col gap-5 lg:col-span-5">
+              <div className="flex min-w-0 flex-col gap-4 sm:gap-5 lg:col-span-5">
                 {/* Guests */}
-                <div className="rounded-2xl border border-sage-200 bg-white p-4">
+                <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4">
                   <label className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-700">
-                    <Users className="h-4 w-4" />
+                    <Users className="h-4 w-4 shrink-0" />
                     <span>{t('search_guests')}</span>
                   </label>
                   <select
@@ -301,11 +302,11 @@ export default function BookingModal({
                 )}
 
                 {/* Price Breakdown */}
-                <div className="rounded-2xl bg-sage-900 p-5 text-cream-100">
+                <div className="rounded-2xl bg-sage-900 p-4 text-cream-100 sm:p-5">
                   {stayPricing.premiumNights > 0 ? (
                     <div className="space-y-1.5">
                       {stayPricing.standardNights > 0 && (
-                        <div className="flex items-center justify-between text-xs text-cream-200/80">
+                        <div className="flex items-start justify-between gap-2 text-xs text-cream-200/80">
                           <span>
                             {formatCOP(stayPricing.standardRate)} × {stayPricing.standardNights}{' '}
                             {stayPricing.standardNights === 1
@@ -313,12 +314,12 @@ export default function BookingModal({
                               : t('night_plural')}{' '}
                             ({t('weekday_rate_label')})
                           </span>
-                          <span>
+                          <span className="shrink-0 font-medium">
                             {formatCOP(stayPricing.standardNights * stayPricing.standardRate)}
                           </span>
                         </div>
                       )}
-                      <div className="flex items-center justify-between text-xs text-amber-200">
+                      <div className="flex items-start justify-between gap-2 text-xs text-amber-200">
                         <span>
                           {formatCOP(stayPricing.premiumRate)} × {stayPricing.premiumNights}{' '}
                           {stayPricing.premiumNights === 1
@@ -326,24 +327,24 @@ export default function BookingModal({
                             : t('night_plural')}{' '}
                           ({t('premium_experience_label')})
                         </span>
-                        <span>
+                        <span className="shrink-0 font-medium">
                           {formatCOP(stayPricing.premiumNights * stayPricing.premiumRate)}
                         </span>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between text-xs text-cream-200/80">
+                    <div className="flex items-start justify-between gap-2 text-xs text-cream-200/80">
                       <span>
                         {formatCOP(cabin.price_per_night)} × {nights}{' '}
                         {nights === 1 ? t('night_singular') : t('night_plural')}
                       </span>
-                      <span>{formatCOP(accommodationTotal)}</span>
+                      <span className="shrink-0 font-medium">{formatCOP(accommodationTotal)}</span>
                     </div>
                   )}
                   {extrasTotal > 0 && (
-                    <div className="mt-2 flex items-center justify-between text-xs text-cream-200/80">
+                    <div className="mt-2 flex items-start justify-between gap-2 text-xs text-cream-200/80">
                       <span>{lang === 'en' ? 'Experiences' : 'Experiencias'}</span>
-                      <span>{formatCOP(extrasTotal)}</span>
+                      <span className="shrink-0 font-medium">{formatCOP(extrasTotal)}</span>
                     </div>
                   )}
                   <div className="mt-3 flex items-baseline justify-between border-t border-white/15 pt-3">
@@ -387,7 +388,7 @@ export default function BookingModal({
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-sage-700">
                     {lang === 'en' ? 'Full Name *' : 'Nombre completo *'}
                   </label>
@@ -402,7 +403,7 @@ export default function BookingModal({
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-sage-700">
                     {lang === 'en' ? 'Email Address *' : 'Correo electrónico *'}
                   </label>
@@ -417,7 +418,7 @@ export default function BookingModal({
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-sage-700">
                     {lang === 'en' ? 'WhatsApp / Phone *' : 'Teléfono / WhatsApp *'}
                   </label>
@@ -432,7 +433,7 @@ export default function BookingModal({
                   />
                 </div>
 
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-sage-700">
                     {lang === 'en'
                       ? 'Special Requests (Optional)'
@@ -485,22 +486,22 @@ export default function BookingModal({
                   </span>
                 </div>
                 <div className="mt-3 space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">{lang === 'en' ? 'Cabin' : 'Cabaña'}:</span>
-                    <span className="font-semibold text-ink">{pick(cabin, 'name')}</span>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="shrink-0 text-ink-muted">{lang === 'en' ? 'Cabin' : 'Cabaña'}:</span>
+                    <span className="text-right font-semibold text-ink">{pick(cabin, 'name')}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">{lang === 'en' ? 'Dates' : 'Fechas'}:</span>
-                    <span className="font-medium text-ink">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="shrink-0 text-ink-muted">{lang === 'en' ? 'Dates' : 'Fechas'}:</span>
+                    <span className="text-right font-medium text-ink">
                       {formatHumanDate(createdResult.reservation.checkIn, lang)} →{' '}
                       {formatHumanDate(createdResult.reservation.checkOut, lang)}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="shrink-0 text-ink-muted">
                       {lang === 'en' ? 'Estimated Total' : 'Total estimado'}:
                     </span>
-                    <span className="font-serif text-lg font-bold text-sage-700">
+                    <span className="text-right font-serif text-lg font-bold text-sage-700">
                       {formatCOP(createdResult.reservation.estimatedTotal)}
                     </span>
                   </div>
@@ -532,12 +533,12 @@ export default function BookingModal({
 
         {/* Modal Footer Controls */}
         {step < 3 && (
-          <div className="flex items-center justify-between border-t border-sage-200 bg-white px-6 py-4 sm:px-8">
+          <div className="flex items-center justify-between gap-3 border-t border-sage-200 bg-white px-4 py-3.5 sm:px-8 sm:py-4">
             {step === 1 ? (
               <button
                 type="button"
                 onClick={onClose}
-                className="text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-ink"
+                className="shrink-0 text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-ink"
               >
                 {lang === 'en' ? 'Cancel' : 'Cancelar'}
               </button>
@@ -545,9 +546,9 @@ export default function BookingModal({
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sage-700 hover:text-sage-900"
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sage-700 hover:text-sage-900"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>{t('booking_back')}</span>
               </button>
             )}
@@ -557,24 +558,24 @@ export default function BookingModal({
                 type="button"
                 onClick={handleGoStep2}
                 disabled={!checkIn || !checkOut}
-                className="btn-luxury px-7 py-3 text-xs uppercase tracking-wider"
+                className="btn-luxury px-5 py-3 text-xs uppercase tracking-wider sm:px-7"
               >
                 <span>{t('booking_continue')}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             ) : (
               <button
                 type="submit"
                 form="guest-booking-form"
                 disabled={submitting}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-7 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all hover:bg-[#1ebe5d] disabled:opacity-50"
+                className="inline-flex min-w-0 items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-center text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all hover:bg-[#1ebe5d] disabled:opacity-50 sm:px-7"
               >
                 {submitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
                 ) : (
-                  <MessageCircle className="h-4 w-4 fill-current" />
+                  <MessageCircle className="h-4 w-4 shrink-0 fill-current" />
                 )}
-                <span>{t('booking_submit')}</span>
+                <span className="truncate">{t('booking_submit')}</span>
               </button>
             )}
           </div>

@@ -56,11 +56,11 @@ export default function Navbar({ onQuickBook }) {
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Official Brand Logo */}
-        <Link to="/" className="flex items-center gap-3 focus:outline-none">
+        <Link to="/" className="flex shrink-0 items-center gap-3 focus:outline-none">
           <img
             src={solid ? '/images/brand/logo-sage.png' : '/images/brand/logo-cream.png'}
             alt="La Font Ecolodge"
-            className="h-12 w-auto object-contain transition-all duration-300 sm:h-14"
+            className="h-10 w-auto object-contain transition-all duration-300 sm:h-12 md:h-14"
           />
         </Link>
 
@@ -161,7 +161,7 @@ export default function Navbar({ onQuickBook }) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-sage-200/80 bg-cream-50/98 px-6 pb-8 pt-6 shadow-xl lg:hidden">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-sage-200/80 bg-cream-50/98 px-6 pb-8 pt-6 shadow-xl lg:hidden">
           <nav className="flex flex-col space-y-4">
             {navLinks.map((item) => (
               <a

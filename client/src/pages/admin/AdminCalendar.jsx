@@ -218,8 +218,8 @@ export default function AdminCalendar() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Interactive Monthly Grid */}
-        <div className="rounded-3xl border border-sage-200 bg-white p-6 shadow-soft lg:col-span-8">
-          <div className="mb-5 flex items-center justify-between">
+        <div className="min-w-0 rounded-3xl border border-sage-200 bg-white p-3.5 shadow-soft sm:p-6 lg:col-span-8">
+          <div className="mb-4 flex items-center justify-between sm:mb-5">
             <button
               type="button"
               onClick={prevMonth}
@@ -227,7 +227,7 @@ export default function AdminCalendar() {
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <h2 className="font-serif text-2xl font-semibold text-ink">
+            <h2 className="font-serif text-xl font-semibold text-ink sm:text-2xl">
               {MONTHS_ES[viewMonth]} {viewYear}
             </h2>
             <button
@@ -239,7 +239,7 @@ export default function AdminCalendar() {
             </button>
           </div>
 
-          <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-ink-muted sm:gap-2 sm:text-xs">
             {WEEKDAYS_ES.map((wd) => (
               <div key={wd} className="py-1">
                 {wd}
@@ -247,7 +247,7 @@ export default function AdminCalendar() {
             ))}
           </div>
 
-          <div className={`mt-2 grid grid-cols-7 gap-2 ${loading ? 'opacity-50' : ''}`}>
+          <div className={`mt-2 grid grid-cols-7 gap-1 sm:gap-2 ${loading ? 'opacity-50' : ''}`}>
             {daysGrid.map((cell, idx) => {
               if (!cell) return <div key={`e-${idx}`} />;
               const block = blockedMap.get(cell.iso);
@@ -268,7 +268,7 @@ export default function AdminCalendar() {
                         : `${block.reason} (clic para liberar)`
                       : 'Disponible (clic para bloquear)'
                   }
-                  className={`flex min-h-[60px] flex-col items-center justify-center rounded-2xl border p-1.5 text-sm font-medium transition-all ${
+                  className={`flex min-h-[48px] min-w-0 flex-col items-center justify-center rounded-xl border p-1 text-xs font-medium transition-all sm:min-h-[60px] sm:rounded-2xl sm:p-1.5 sm:text-sm ${
                     block
                       ? isReservation
                         ? 'border-sage-400 bg-sage-600 text-white'
@@ -282,26 +282,26 @@ export default function AdminCalendar() {
                 >
                   <span className="font-semibold">{cell.day}</span>
                   {block ? (
-                    <span className="mt-0.5 text-[10px] leading-none opacity-90">
+                    <span className="mt-0.5 max-w-full truncate text-[9px] leading-none opacity-90 sm:text-[10px]">
                       {isReservation ? 'Reserva' : isGoogle ? 'Google' : isBooking ? 'Booking' : 'Bloq.'}
                     </span>
                   ) : (
-                    <span className="mt-0.5 text-[10px] text-emerald-600">Libre</span>
+                    <span className="mt-0.5 max-w-full truncate text-[9px] text-emerald-600 sm:text-[10px]">Libre</span>
                   )}
                 </button>
               );
             })}
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-4 border-t border-sage-100 pt-4 text-xs text-ink-muted">
+          <div className="mt-5 flex flex-wrap gap-3 border-t border-sage-100 pt-4 text-xs text-ink-muted sm:gap-4">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded bg-cream-100 border border-sage-200" /> Libre
+              <span className="h-3 w-3 rounded border border-sage-200 bg-cream-100" /> Libre
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-3 w-3 rounded bg-sage-600" /> Reserva Confirmada
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded bg-amber-200 border border-amber-300" /> Google Calendar
+              <span className="h-3 w-3 rounded border border-amber-300 bg-amber-200" /> Google Calendar
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-3 w-3 rounded bg-blue-200" /> Booking.com
@@ -313,17 +313,17 @@ export default function AdminCalendar() {
         </div>
 
         {/* Range Blocker Side Panel */}
-        <div className="space-y-5 lg:col-span-4">
+        <div className="min-w-0 space-y-5 lg:col-span-4">
           <form
             onSubmit={handleBlockRange}
-            className="rounded-3xl border border-sage-200 bg-white p-6 shadow-soft space-y-4"
+            className="space-y-4 rounded-3xl border border-sage-200 bg-white p-5 shadow-soft sm:p-6"
           >
             <div className="flex items-center gap-2">
-              <CalendarRange className="h-5 w-5 text-sage-600" />
+              <CalendarRange className="h-5 w-5 shrink-0 text-sage-600" />
               <h3 className="font-serif text-xl font-semibold text-ink">Bloquear Rango</h3>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-sage-700">Desde</label>
               <input
                 type="date"
@@ -337,7 +337,7 @@ export default function AdminCalendar() {
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-sage-700">
                 Hasta (inclusive)
               </label>
@@ -351,7 +351,7 @@ export default function AdminCalendar() {
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-sage-700">Origen</label>
               <select
                 value={rangeSource}
@@ -363,7 +363,7 @@ export default function AdminCalendar() {
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-sage-700">Nota / Motivo</label>
               <input
                 type="text"

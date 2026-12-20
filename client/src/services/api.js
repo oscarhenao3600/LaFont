@@ -70,6 +70,11 @@ export const api = {
     fd.append('image', file);
     return request('/api/admin/upload', { method: 'POST', body: fd, isFormData: true });
   },
+  uploadMedia: (file) => {
+    const fd = new FormData();
+    fd.append('media', file);
+    return request('/api/admin/upload-media', { method: 'POST', body: fd, isFormData: true });
+  },
   getAdminCabins: () => request('/api/admin/cabins'),
   createCabin: (payload) => request('/api/admin/cabins', { method: 'POST', body: payload }),
   updateCabin: (id, payload) =>

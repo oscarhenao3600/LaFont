@@ -185,6 +185,72 @@ export async function initDatabase() {
 
   // Seed realistic La Font Ecolodge bilingual data if empty
   seedInitialData({ queryOne, execute });
+
+  // Non-destructive data correction: update legacy "Vía Las Gurrías" address to "Vereda Las Gurrías"
+  db.run(`
+    UPDATE site_settings
+    SET value = REPLACE(REPLACE(REPLACE(value, 'Vía Las Gurrías', 'Vereda Las Gurrías'), 'Via Las Gurrias', 'Vereda Las Gurrías'), 'via las Gurrias', 'Vereda Las Gurrías'),
+        updated_at = datetime('now')
+    WHERE key IN ('address_es', 'address_en')
+      AND (value LIKE '%Vía Las Gurrías%' OR value LIKE '%Via Las Gurrias%' OR value LIKE '%via las Gurrias%');
+  `);
+
+  // One-time non-destructive CMS enrichment: add "Taller de Barismo" (coming_soon) to experiences reel if not migrated yet
+  const barismoFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v2_barismo_reel',
+  ]);
+  if (!barismoFlag) {
+    const expRow = queryOne('SELECT content_json FROM cms_sections WHERE section_key = ?', [
+      'experiences',
+    ]);
+    if (expRow?.content_json) {
+      try {
+        const expData = JSON.parse(expRow.content_json);
+        const items = Array.isArray(expData.items) ? expData.items : [];
+        const hasBarismo = items.some(
+          (it) =>
+            it.id === 'exp-barismo' ||
+            String(it.name_es || '')
+              .toLowerCase()
+              .includes('barismo')
+        );
+        if (!hasBarismo) {
+          expData.items = [
+            ...items,
+            {
+              id: 'exp-barismo',
+              name_es: 'Taller de Barismo & Café Especial',
+              name_en: 'Specialty Coffee & Barista Workshop',
+              desc_es:
+                'Inmersión sensorial guiada en métodos de extracción artesanal, arte latte y perfiles de tueste con granos de altura del Quindío.',
+              desc_en:
+                'Guided sensory immersion in artisanal pour-over methods, latte art, and roast profiles using high-altitude Quindío beans.',
+              price: 0,
+              duration_es: 'Experiencia de autor',
+              duration_en: 'Signature experience',
+              image_url: '/images/ecolodge/gastronomy-dining.jpg',
+              video_url: '',
+              addable_to_booking: false,
+              coming_soon: true,
+            },
+          ];
+          execute(
+            `UPDATE cms_sections SET content_json = ?, updated_at = datetime('now') WHERE section_key = 'experiences'`,
+            [JSON.stringify(expData)],
+            false
+          );
+        }
+      } catch {
+        // ignore malformed custom JSON
+      }
+    }
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v2_barismo_reel', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

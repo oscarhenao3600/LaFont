@@ -301,7 +301,7 @@ export default function AdminCabins() {
                 className="input-luxury"
               />
               <p className="mt-1 text-[11px] text-ink-muted">
-                Fines de semana y festivos. Si se deja vacío o en 0, no se muestra al cliente.
+                Aplica noches de viernes a sábado, sábado a domingo, y domingo a lunes festivo en Colombia. Si se deja en 0, no se muestra al cliente.
               </p>
             </div>
             <div>

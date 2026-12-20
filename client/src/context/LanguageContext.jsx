@@ -49,7 +49,7 @@ const UI_STRINGS = {
       'Haz clic en el botón de WhatsApp para enviar el resumen de tu reserva y coordinar el pago con nuestro equipo de conserjería.',
     open_whatsapp: 'Finalizar Pago en WhatsApp',
     footer_rights: 'Todos los derechos reservados.',
-    footer_concierge: 'Conserjería WhatsApp',
+    footer_concierge: 'WhatsApp',
     footer_explore: 'Explorar',
     footer_contact: 'Contacto y Ubicación',
     reviews_score_label: 'Excepcional en Booking.com',
@@ -59,7 +59,7 @@ const UI_STRINGS = {
     included_breakfast: 'Desayuno incluido',
     weekday_rate_label: 'Entre semana',
     premium_experience_label: 'Experiencia Premium',
-    weekend_rate_hint: 'Fin de semana y festivos',
+    weekend_rate_hint: 'Vie–Sáb, Sáb–Dom y Dom–Lun festivo',
   },
   en: {
     nav_home: 'Home',
@@ -109,7 +109,7 @@ const UI_STRINGS = {
       'Click the WhatsApp button below to send your complete booking summary and finalize payment with our concierge.',
     open_whatsapp: 'Complete Payment on WhatsApp',
     footer_rights: 'All rights reserved.',
-    footer_concierge: 'WhatsApp Concierge',
+    footer_concierge: 'WhatsApp',
     footer_explore: 'Explore',
     footer_contact: 'Contact & Location',
     reviews_score_label: 'Exceptional on Booking.com',
@@ -119,7 +119,7 @@ const UI_STRINGS = {
     included_breakfast: 'Breakfast included',
     weekday_rate_label: 'Weekdays',
     premium_experience_label: 'Premium Experience',
-    weekend_rate_hint: 'Weekends & holidays',
+    weekend_rate_hint: 'Fri–Sat, Sat–Sun & Sun–Holiday Mon',
   },
 };
 

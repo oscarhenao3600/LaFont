@@ -239,7 +239,7 @@ router.post('/reservations', bookingLimiter, async (req, res) => {
   const expRow = queryOne('SELECT content_json FROM cms_sections WHERE section_key = ?', ['experiences']);
   const availableExtras = expRow ? JSON.parse(expRow.content_json).items || [] : [];
   const selectedExtras = availableExtras
-    .filter((item) => data.extras.includes(item.id) && item.addable_to_booking)
+    .filter((item) => data.extras.includes(item.id) && item.addable_to_booking && !item.coming_soon)
     .map((item) => ({
       id: item.id,
       name_es: item.name_es,
@@ -301,6 +301,10 @@ router.post('/reservations', bookingLimiter, async (req, res) => {
       checkIn: data.checkIn,
       checkOut: data.checkOut,
       nights: nightsList.length,
+      standardNights: stayPricing.standardNights,
+      premiumNights: stayPricing.premiumNights,
+      standardRate: stayPricing.standardRate,
+      premiumRate: stayPricing.premiumRate,
       guestsCount: data.guestsCount,
       guestName: cleanName,
       guestEmail: cleanEmail,

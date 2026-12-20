@@ -74,8 +74,10 @@ export function isColombianHoliday(ymd) {
 }
 
 /**
- * Weekend / Premium Experience night in Colombia:
- * Friday (5), Saturday (6), or Sunday (0) when the following Monday is a Colombian holiday.
+ * Experiencia Premium nights in Colombia:
+ * - Friday to Saturday (dow === 5)
+ * - Saturday to Sunday (dow === 6)
+ * - Sunday to Monday (dow === 0) ONLY when that Monday is a Colombian public holiday
  */
 export function isPremiumNight(ymd) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;

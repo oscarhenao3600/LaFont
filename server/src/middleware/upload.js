@@ -4,11 +4,25 @@ import fs from 'fs';
 import path from 'path';
 import { env } from '../config/env.js';
 
-const ALLOWED_MIME_MAP = {
+const ALLOWED_IMAGE_MIME_MAP = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
 };
+
+const ALLOWED_VIDEO_MIME_MAP = {
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
+};
+
+const ALLOWED_MEDIA_MIME_MAP = {
+  ...ALLOWED_IMAGE_MIME_MAP,
+  ...ALLOWED_VIDEO_MIME_MAP,
+};
+
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
+const MAX_VIDEO_BYTES = 60 * 1024 * 1024; // 60 MB
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
@@ -16,7 +30,7 @@ const storage = multer.diskStorage({
     cb(null, env.uploadsDir);
   },
   filename: (_req, file, cb) => {
-    const ext = ALLOWED_MIME_MAP[file.mimetype] || '.jpg';
+    const ext = ALLOWED_MEDIA_MIME_MAP[file.mimetype] || '.jpg';
     const randomName = `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${ext}`;
     cb(null, randomName);
   },
@@ -25,12 +39,30 @@ const storage = multer.diskStorage({
 export const uploadImageMiddleware = multer({
   storage,
   limits: {
-    fileSize: 8 * 1024 * 1024, // 8 MB max
+    fileSize: MAX_IMAGE_BYTES,
     files: 1,
   },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME_MAP[file.mimetype]) {
+    if (!ALLOWED_IMAGE_MIME_MAP[file.mimetype]) {
       return cb(new Error('UPLOAD_ERROR: Solo se permiten imágenes JPG, PNG o WebP.'));
+    }
+    cb(null, true);
+  },
+});
+
+export const uploadMediaMiddleware = multer({
+  storage,
+  limits: {
+    fileSize: MAX_VIDEO_BYTES,
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    if (!ALLOWED_MEDIA_MIME_MAP[file.mimetype]) {
+      return cb(
+        new Error(
+          'UPLOAD_ERROR: Formato no permitido. Usa imágenes (JPG, PNG, WebP) o videos cortos (MP4, WebM, MOV).'
+        )
+      );
     }
     cb(null, true);
   },
@@ -43,7 +75,8 @@ export function verifyImageMagicBytes(filePath) {
   const fd = fs.openSync(filePath, 'r');
   try {
     const buffer = Buffer.alloc(12);
-    fs.readSync(fd, buffer, 0, 12, 0);
+    const bytesRead = fs.readSync(fd, buffer, 0, 12, 0);
+    if (bytesRead < 12) return false;
 
     // JPEG: FF D8 FF
     const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
@@ -65,6 +98,54 @@ export function verifyImageMagicBytes(filePath) {
   } finally {
     fs.closeSync(fd);
   }
+}
+
+export function verifyVideoMagicBytes(filePath) {
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(16);
+    const bytesRead = fs.readSync(fd, buffer, 0, 16, 0);
+    if (bytesRead < 12) return false;
+
+    // ISO Base Media / MP4 / QuickTime MOV: box header at bytes 4..8
+    const boxType = buffer.toString('ascii', 4, 8);
+    const isIsoMp4OrMov = ['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(
+      boxType
+    );
+
+    // WebM / Matroska EBML header: 1A 45 DF A3
+    const isWebm =
+      buffer[0] === 0x1a &&
+      buffer[1] === 0x45 &&
+      buffer[2] === 0xdf &&
+      buffer[3] === 0xa3;
+
+    return isIsoMp4OrMov || isWebm;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+export function verifyMediaFile(filePath, mimetype, sizeBytes) {
+  if (ALLOWED_IMAGE_MIME_MAP[mimetype]) {
+    if (sizeBytes > MAX_IMAGE_BYTES) {
+      return { valid: false, error: 'Las imágenes no deben superar 8 MB.' };
+    }
+    return verifyImageMagicBytes(filePath)
+      ? { valid: true, mediaType: 'image' }
+      : { valid: false, error: 'El archivo no corresponde a una imagen válida (JPG, PNG o WebP).' };
+  }
+
+  if (ALLOWED_VIDEO_MIME_MAP[mimetype]) {
+    if (sizeBytes > MAX_VIDEO_BYTES) {
+      return { valid: false, error: 'El video corto no debe superar 60 MB.' };
+    }
+    return verifyVideoMagicBytes(filePath)
+      ? { valid: true, mediaType: 'video' }
+      : { valid: false, error: 'El archivo no corresponde a un video válido (MP4, WebM o MOV).' };
+  }
+
+  return { valid: false, error: 'Formato multimedia no soportado.' };
 }
 
 export function removeUploadedFileSafely(publicUrl) {

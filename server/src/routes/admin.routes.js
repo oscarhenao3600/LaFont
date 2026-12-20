@@ -6,7 +6,9 @@ import { requireAdmin } from '../middleware/auth.js';
 import { getClientIp } from '../middleware/security.js';
 import {
   uploadImageMiddleware,
+  uploadMediaMiddleware,
   verifyImageMagicBytes,
+  verifyMediaFile,
 } from '../middleware/upload.js';
 import {
   sanitizeText,
@@ -145,7 +147,39 @@ router.post('/upload', uploadImageMiddleware.single('image'), (req, res) => {
 
   const url = `/uploads/${req.file.filename}`;
   logAudit(req.user.email, 'UPLOAD_IMAGE', url, getClientIp(req));
-  return res.status(201).json({ url, filename: req.file.filename });
+  return res.status(201).json({ url, filename: req.file.filename, mediaType: 'image' });
+});
+
+/**
+ * Secure Image & Short Video (Reel / Hero background) Upload
+ */
+router.post('/upload-media', uploadMediaMiddleware.single('media'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No se recibió ningún archivo multimedia.' });
+  }
+
+  const check = verifyMediaFile(req.file.path, req.file.mimetype, req.file.size);
+  if (!check.valid) {
+    try {
+      fs.unlinkSync(req.file.path);
+    } catch {
+      // ignore cleanup error
+    }
+    return res.status(400).json({ error: check.error });
+  }
+
+  const url = `/uploads/${req.file.filename}`;
+  logAudit(
+    req.user.email,
+    check.mediaType === 'video' ? 'UPLOAD_VIDEO' : 'UPLOAD_IMAGE',
+    url,
+    getClientIp(req)
+  );
+  return res.status(201).json({
+    url,
+    filename: req.file.filename,
+    mediaType: check.mediaType,
+  });
 });
 
 /**

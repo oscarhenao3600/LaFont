@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Calendar, Users, Search, ArrowDown, Sparkles, RotateCcw } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Calendar, Users, Search, ArrowDown, Sparkles, RotateCcw, Pause, Play } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { getTodayIso, addDaysIso } from '../../utils/format.js';
@@ -14,6 +14,62 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
   const [checkOut, setCheckOut] = useState(activeSearch?.checkOut || addDaysIso(today, 4));
   const [guests, setGuests] = useState(activeSearch?.guests || 2);
   const [formError, setFormError] = useState('');
+
+  // Responsive viewport detection so mobile phones can play an optional dedicated vertical 9:16 video
+  // without downloading the desktop video (and vice versa), just like La Cima Ecohotel.
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [videoPaused, setVideoPaused] = useState(false);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    if (mq.addEventListener) {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, []);
+
+  const activeVideoUrl =
+    isMobileViewport && hero.video_mobile_url
+      ? hero.video_mobile_url
+      : hero.video_url || hero.video_mobile_url || '';
+
+  useEffect(() => {
+    setVideoFailed(false);
+    setVideoPaused(false);
+  }, [activeVideoUrl]);
+
+  const showVideo = Boolean(activeVideoUrl && !videoFailed);
+  const posterImage = hero.image_url || '/images/ecolodge/hero-ecolodge.jpg';
+  const showEditorialText = hero.show_editorial_text !== false;
+
+  const overlayMode = hero.video_overlay || 'medium';
+  const overlayGradientClass =
+    overlayMode === 'soft'
+      ? 'from-black/30 via-black/10 to-sage-950/65'
+      : overlayMode === 'strong'
+        ? 'from-black/65 via-black/45 to-sage-950/90'
+        : 'from-black/50 via-black/25 to-sage-950/80';
+
+  const toggleVideoPlayback = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (el.paused) {
+      el.play().catch(() => {});
+      setVideoPaused(false);
+    } else {
+      el.pause();
+      setVideoPaused(true);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -31,67 +87,130 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
   };
 
   return (
-    <section id="inicio" className="relative flex min-h-hero flex-col justify-between overflow-hidden bg-sage-950">
-      {/* Full-bleed atmospheric background image with slow luxury zoom */}
+    <section
+      id="inicio"
+      className="relative flex min-h-hero flex-col justify-between overflow-hidden bg-sage-950"
+    >
+      {/* Full-bleed atmospheric background: Short Looping Video (when configured) or Luxury Zooming Photo */}
       <div className="absolute inset-0">
-        <img
-          src={hero.image_url || '/images/ecolodge/hero-ecolodge.jpg'}
-          alt="La Font Ecolodge — Buenavista, Quindío"
-          className="h-full w-full object-cover object-center animate-slow-zoom"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-sage-950/85" />
+        {showVideo ? (
+          <video
+            key={activeVideoUrl}
+            ref={videoRef}
+            src={activeVideoUrl}
+            poster={posterImage}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            onError={() => setVideoFailed(true)}
+            className="h-full w-full object-cover object-center"
+          />
+        ) : (
+          <img
+            src={posterImage}
+            alt="La Font Ecolodge — Buenavista, Quindío"
+            className="h-full w-full object-cover object-center animate-slow-zoom"
+          />
+        )}
+        <div className={`absolute inset-0 bg-gradient-to-b ${overlayGradientClass}`} />
       </div>
 
+      {/* Subtle Ambient Video Play/Pause Control */}
+      {showVideo && (
+        <button
+          type="button"
+          onClick={toggleVideoPlayback}
+          aria-label={
+            videoPaused
+              ? lang === 'en'
+                ? 'Play background video'
+                : 'Reproducir video de fondo'
+              : lang === 'en'
+                ? 'Pause background video'
+                : 'Pausar video de fondo'
+          }
+          title={
+            videoPaused
+              ? lang === 'en'
+                ? 'Play video'
+                : 'Reproducir video'
+              : lang === 'en'
+                ? 'Pause video'
+                : 'Pausar video'
+          }
+          className="absolute right-4 top-20 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/30 px-3 py-1.5 text-[11px] font-medium text-white/90 backdrop-blur-md transition-colors hover:bg-black/50 sm:right-6 sm:top-24"
+        >
+          {videoPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+          <span className="hidden sm:inline">
+            {videoPaused
+              ? lang === 'en'
+                ? 'Play'
+                : 'Reproducir'
+              : lang === 'en'
+                ? 'Video'
+                : 'Video'}
+          </span>
+        </button>
+      )}
+
       {/* Main Centered Editorial Content */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-4 pb-10 pt-28 text-center sm:px-6 lg:px-8 lg:pt-36">
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-cream-200 backdrop-blur-md sm:px-4 sm:text-[11px] sm:tracking-[0.26em]">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold-400" />
-          <span>{pick(hero, 'eyebrow') || 'BUENAVISTA, QUINDÍO · EJE CAFETERO'}</span>
-        </div>
-
-        <h1 className="mt-6 max-w-4xl font-serif text-4xl font-medium leading-[1.06] tracking-tight text-white drop-shadow-sm sm:text-6xl lg:text-7xl">
-          {pick(hero, 'title') || 'Donde la montaña abraza el silencio y el lujo natural'}
-        </h1>
-
-        <p className="mt-6 max-w-2xl text-base font-light leading-relaxed text-cream-100/90 sm:text-lg">
-          {pick(hero, 'subtitle') ||
-            'Un ecolodge boutique concebido para desconectar entre atardeceres cafeteros y hospitalidad hecha a medida.'}
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <a
-            href="#cabanas"
-            className="btn-luxury bg-cream-200 text-ink hover:bg-white hover:text-ink"
-          >
-            <span>{pick(hero, 'cta_primary') || t('nav_cabins')}</span>
-            <ArrowDown className="h-4 w-4" />
-          </a>
-
-          {settings.booking_score && (
-            <div className="inline-flex items-center gap-3 rounded-full border border-white/25 bg-black/30 px-5 py-2.5 text-xs text-cream-100 backdrop-blur-md">
-              <span className="rounded-md bg-sage-500 px-2 py-0.5 font-bold text-white">
-                {settings.booking_score}
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-4 pb-8 pt-24 text-center sm:px-6 sm:pb-10 sm:pt-28 lg:px-8 lg:pt-36">
+        {showEditorialText && (
+          <>
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream-200 backdrop-blur-md sm:px-4 sm:text-[11px] sm:tracking-[0.26em]">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold-400" />
+              <span className="truncate">
+                {pick(hero, 'eyebrow') || 'BUENAVISTA, QUINDÍO · EJE CAFETERO'}
               </span>
-              <span className="tracking-wide">{t('reviews_score_label')}</span>
             </div>
-          )}
-        </div>
+
+            <h1 className="mt-5 max-w-4xl font-serif text-3xl font-medium leading-[1.08] tracking-tight text-white drop-shadow-sm sm:mt-6 sm:text-6xl lg:text-7xl">
+              {pick(hero, 'title') || 'Donde la montaña abraza el silencio y el lujo natural'}
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-sm font-light leading-relaxed text-cream-100/90 sm:mt-6 sm:text-lg">
+              {pick(hero, 'subtitle') ||
+                'Un ecolodge boutique concebido para desconectar entre atardeceres cafeteros y hospitalidad hecha a medida.'}
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-8 sm:gap-4">
+              <a
+                href="#cabanas"
+                className="btn-luxury bg-cream-200 px-6 py-3 text-ink hover:bg-white hover:text-ink sm:px-7 sm:py-3.5"
+              >
+                <span>{pick(hero, 'cta_primary') || t('nav_cabins')}</span>
+                <ArrowDown className="h-4 w-4 shrink-0" />
+              </a>
+
+              {settings.booking_score && (
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/30 px-4 py-2.5 text-xs text-cream-100 backdrop-blur-md sm:gap-3 sm:px-5">
+                  <span className="rounded-md bg-sage-500 px-2 py-0.5 font-bold text-white">
+                    {settings.booking_score}
+                  </span>
+                  <span className="tracking-wide">{t('reviews_score_label')}</span>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Floating Glassmorphic Availability Search Bar */}
-      <div className="relative z-20 mx-auto w-full max-w-5xl px-4 pb-20 sm:px-6 lg:pb-14">
+      <div className="relative z-20 mx-auto w-full max-w-5xl px-4 pb-24 sm:px-6 sm:pb-20 lg:pb-14">
         <form
           onSubmit={handleSubmit}
-          className="glass-panel rounded-3xl border border-white/60 p-4 shadow-luxury sm:p-5"
+          className="glass-panel overflow-hidden rounded-3xl border border-white/60 p-4 shadow-luxury sm:p-5"
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:gap-3.5">
             {/* Check-in */}
-            <div className="lg:col-span-3">
+            <div className="min-w-0 lg:col-span-3">
               <label
                 htmlFor="hero-checkin"
                 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-sage-700"
               >
-                <Calendar className="h-3.5 w-3.5 text-sage-500" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-sage-500" />
                 <span>{t('search_checkin')}</span>
               </label>
               <input
@@ -110,12 +229,12 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
             </div>
 
             {/* Check-out */}
-            <div className="lg:col-span-3">
+            <div className="min-w-0 lg:col-span-3">
               <label
                 htmlFor="hero-checkout"
                 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-sage-700"
               >
-                <Calendar className="h-3.5 w-3.5 text-sage-500" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-sage-500" />
                 <span>{t('search_checkout')}</span>
               </label>
               <input
@@ -130,12 +249,12 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
             </div>
 
             {/* Guests */}
-            <div className="lg:col-span-2">
+            <div className="min-w-0 lg:col-span-3">
               <label
                 htmlFor="hero-guests"
                 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-sage-700"
               >
-                <Users className="h-3.5 w-3.5 text-sage-500" />
+                <Users className="h-3.5 w-3.5 shrink-0 text-sage-500" />
                 <span>{t('search_guests')}</span>
               </label>
               <select
@@ -153,17 +272,17 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
             </div>
 
             {/* Submit CTA */}
-            <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
-              <button type="submit" className="btn-luxury w-full py-3">
-                <Search className="h-4 w-4" />
-                <span>{t('search_cta')}</span>
+            <div className="flex min-w-0 items-end gap-2 lg:col-span-3">
+              <button type="submit" className="btn-luxury min-h-[2.75rem] w-full px-4 py-2.5">
+                <Search className="h-4 w-4 shrink-0" />
+                <span className="truncate">{t('search_cta')}</span>
               </button>
               {activeSearch && (
                 <button
                   type="button"
                   onClick={onClearSearch}
                   title={t('search_reset')}
-                  className="inline-flex items-center justify-center rounded-full border border-sage-300 bg-white px-3.5 text-sage-700 transition-colors hover:bg-sage-100"
+                  className="inline-flex min-h-[2.75rem] shrink-0 items-center justify-center rounded-full border border-sage-300 bg-white px-3.5 text-sage-700 transition-colors hover:bg-sage-100"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>

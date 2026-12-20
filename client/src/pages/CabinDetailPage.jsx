@@ -181,26 +181,26 @@ export default function CabinDetailPage() {
         </div>
 
         {/* Main Content + Interactive Availability Sidebar */}
-        <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:mt-12 lg:grid-cols-12 lg:gap-10">
           {/* Left Narrative & Amenities */}
-          <div className="space-y-8 lg:col-span-7">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div className="rounded-2xl border border-sage-200 bg-white p-4">
+          <div className="min-w-0 space-y-8 lg:col-span-7">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4">
                 <Users className="h-5 w-5 text-sage-600" />
                 <div className="mt-2 text-xs text-ink-muted">{t('search_guests')}</div>
                 <div className="font-semibold text-ink">Máx. {cabin.max_guests}</div>
               </div>
-              <div className="rounded-2xl border border-sage-200 bg-white p-4">
+              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4">
                 <Maximize2 className="h-5 w-5 text-sage-600" />
                 <div className="mt-2 text-xs text-ink-muted">{lang === 'en' ? 'Area' : 'Área'}</div>
                 <div className="font-semibold text-ink">{cabin.size_sqm} m²</div>
               </div>
-              <div className="rounded-2xl border border-sage-200 bg-white p-4">
+              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4">
                 <BedDouble className="h-5 w-5 text-sage-600" />
                 <div className="mt-2 text-xs text-ink-muted">{lang === 'en' ? 'Bed' : 'Cama'}</div>
                 <div className="text-xs font-semibold text-ink">{pick(cabin, 'bed_type')}</div>
               </div>
-              <div className="rounded-2xl border border-sage-200 bg-white p-4">
+              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4">
                 <Mountain className="h-5 w-5 text-sage-600" />
                 <div className="mt-2 text-xs text-ink-muted">{lang === 'en' ? 'View' : 'Vista'}</div>
                 <div className="text-xs font-semibold text-ink">{pick(cabin, 'view')}</div>
@@ -239,10 +239,10 @@ export default function CabinDetailPage() {
           </div>
 
           {/* Right Live Availability & Instant WhatsApp Booking Card */}
-          <div className="lg:col-span-5">
-            <div className="sticky top-24 space-y-5 rounded-[2rem] border border-sage-200 bg-white p-6 shadow-luxury">
+          <div className="min-w-0 lg:col-span-5">
+            <div className="sticky top-24 space-y-5 rounded-3xl border border-sage-200 bg-white p-4 shadow-luxury sm:rounded-[2rem] sm:p-6">
               <div className="flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-sage-600" />
+                <Calendar className="h-5 w-5 shrink-0 text-sage-600" />
                 <h2 className="font-serif text-2xl font-semibold text-ink">{t('calendar_title')}</h2>
               </div>
 
@@ -250,6 +250,7 @@ export default function CabinDetailPage() {
                 blockedDates={blockedDates}
                 checkIn={checkIn}
                 checkOut={checkOut}
+                hasPremiumRate={hasPremiumPrice}
                 onRangeChange={({ checkIn: ci, checkOut: co }) => {
                   setCheckIn(ci);
                   setCheckOut(co);

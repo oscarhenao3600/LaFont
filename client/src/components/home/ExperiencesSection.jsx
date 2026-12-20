@@ -1,78 +1,486 @@
-import React from 'react';
-import { Sparkles, Clock, PlusCircle } from 'lucide-react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
+import {
+  Sparkles,
+  Clock,
+  PlusCircle,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Volume2,
+  VolumeX,
+  X,
+  MessageCircle,
+  Expand,
+} from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { formatCOP } from '../../utils/format.js';
 
+function buildServiceWhatsAppUrl(whatsappNumber, serviceName, lang) {
+  const cleanPhone = String(whatsappNumber || '').replace(/[^\d]/g, '');
+  const msg =
+    lang === 'en'
+      ? `Hello La Font Ecolodge 🌿, I would like more information about the experience "${serviceName}".`
+      : `Hola La Font Ecolodge 🌿, me gustaría recibir más información sobre el servicio adicional "${serviceName}".`;
+  const baseUrl = cleanPhone ? `https://wa.me/${cleanPhone}` : 'https://wa.me/';
+  return `${baseUrl}?text=${encodeURIComponent(msg)}`;
+}
+
 export default function ExperiencesSection({ onBookWithExperience }) {
   const { lang, pick } = useLanguage();
-  const { sections } = useSite();
+  const { sections, settings } = useSite();
   const data = sections.experiences || {};
   const items = data.items || [];
+
+  const trackRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState(null);
+  const [viewerMuted, setViewerMuted] = useState(false);
+  const [failedVideos, setFailedVideos] = useState({});
+
+  const markVideoFailed = (id) => {
+    setFailedVideos((prev) => ({ ...prev, [id]: true }));
+  };
+
+  const scrollToCard = useCallback(
+    (index) => {
+      const container = trackRef.current;
+      if (!container || items.length === 0) return;
+      const clamped = ((index % items.length) + items.length) % items.length;
+      const card = container.children[clamped];
+      if (card) {
+        container.scrollTo({
+          left: card.offsetLeft - container.offsetLeft,
+          behavior: 'smooth',
+        });
+      }
+      setActiveIndex(clamped);
+    },
+    [items.length]
+  );
+
+  const handleTrackScroll = () => {
+    const container = trackRef.current;
+    if (!container || container.children.length === 0) return;
+    const scrollLeft = container.scrollLeft;
+    let closest = 0;
+    let minDiff = Infinity;
+    Array.from(container.children).forEach((child, idx) => {
+      const diff = Math.abs(child.offsetLeft - container.offsetLeft - scrollLeft);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closest = idx;
+      }
+    });
+    setActiveIndex(closest);
+  };
+
+  // Gentle auto-advance when user isn't hovering/touching or viewing full-screen reel
+  useEffect(() => {
+    if (items.length <= 1 || isPaused || viewerIndex !== null) return undefined;
+    const timer = setInterval(() => {
+      scrollToCard(activeIndex + 1);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [items.length, isPaused, viewerIndex, activeIndex, scrollToCard]);
+
+  // Keyboard navigation for full-screen Reel Viewer
+  useEffect(() => {
+    if (viewerIndex === null) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setViewerIndex(null);
+      if (e.key === 'ArrowRight') setViewerIndex((i) => (i + 1) % items.length);
+      if (e.key === 'ArrowLeft') setViewerIndex((i) => (i - 1 + items.length) % items.length);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [viewerIndex, items.length]);
+
+  if (items.length === 0) return null;
+
+  const activeModalItem = viewerIndex !== null ? items[viewerIndex] : null;
 
   return (
     <section id="experiencias" className="bg-cream-50 py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="section-eyebrow">{pick(data, 'eyebrow') || 'BIENESTAR & EXPERIENCIAS'}</span>
-          <h2 className="section-title mt-3">{pick(data, 'title')}</h2>
-          <p className="mt-4 text-base text-ink-muted sm:text-lg">{pick(data, 'description')}</p>
+        {/* Section Header + Carousel Controls */}
+        <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+          <div className="max-w-2xl">
+            <span className="section-eyebrow">
+              {pick(data, 'eyebrow') || 'SERVICIOS ADICIONALES & EXPERIENCIAS'}
+            </span>
+            <h2 className="section-title mt-3">{pick(data, 'title')}</h2>
+            <p className="mt-4 text-base text-ink-muted sm:text-lg">{pick(data, 'description')}</p>
+          </div>
+
+          {items.length > 1 && (
+            <div className="hidden items-center gap-2.5 sm:flex">
+              <button
+                type="button"
+                onClick={() => scrollToCard(activeIndex - 1)}
+                aria-label={lang === 'en' ? 'Previous service' : 'Servicio anterior'}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-sage-300 bg-white text-sage-800 shadow-soft transition-all hover:border-sage-600 hover:bg-sage-600 hover:text-white"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToCard(activeIndex + 1)}
+                aria-label={lang === 'en' ? 'Next service' : 'Siguiente servicio'}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-sage-300 bg-white text-sage-800 shadow-soft transition-all hover:border-sage-600 hover:bg-sage-600 hover:text-white"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="mt-14 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((exp) => (
-            <div
-              key={exp.id}
-              className="group flex flex-col overflow-hidden rounded-3xl border border-sage-200/80 bg-white shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-luxury"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden bg-sage-100">
-                <img
-                  src={exp.image_url || '/images/ecolodge/wellness-spa.jpg'}
-                  alt={pick(exp, 'name')}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                {pick(exp, 'duration') && (
-                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-                    <Clock className="h-3 w-3 text-gold-400" />
-                    {pick(exp, 'duration')}
+        {/* Horizontal Vertical-Portrait Reel Track */}
+        <div
+          ref={trackRef}
+          onScroll={handleTrackScroll}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setIsPaused(false)}
+          className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-1 sm:mt-12 sm:gap-6"
+        >
+          {items.map((exp, idx) => {
+            const hasVideo = Boolean(exp.video_url && !failedVideos[exp.id || idx]);
+            const posterUrl = exp.image_url || '/images/ecolodge/wellness-spa.jpg';
+            const isComingSoon = Boolean(exp.coming_soon);
+            const serviceName = pick(exp, 'name');
+
+            return (
+              <article
+                key={exp.id || idx}
+                className="group relative flex h-[450px] w-[78vw] max-w-[300px] shrink-0 snap-center flex-col justify-between overflow-hidden rounded-[2rem] border border-sage-200/70 bg-sage-950 shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-luxury sm:h-[490px] sm:w-[295px] sm:snap-start lg:w-[305px]"
+              >
+                {/* Full-bleed Portrait Video or Photo */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewerMuted(false);
+                    setViewerIndex(idx);
+                  }}
+                  aria-label={serviceName}
+                  className="absolute inset-0 h-full w-full text-left focus:outline-none"
+                >
+                  {hasVideo ? (
+                    <video
+                      src={exp.video_url}
+                      poster={posterUrl}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      onError={() => markVideoFailed(exp.id || idx)}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <img
+                      src={posterUrl}
+                      alt={serviceName}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20" />
+                </button>
+
+                {/* Top Reel Badges */}
+                <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2 p-4">
+                  {isComingSoon ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/60 bg-amber-500/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm backdrop-blur-md">
+                      <Sparkles className="h-3 w-3" />
+                      {lang === 'en' ? 'Coming Soon' : 'Próximamente'}
+                    </span>
+                  ) : pick(exp, 'duration') ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                      <Clock className="h-3 w-3 text-gold-400" />
+                      {pick(exp, 'duration')}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-white backdrop-blur-md">
+                    {hasVideo ? (
+                      <>
+                        <Play className="h-3 w-3 fill-current text-gold-400" />
+                        <span>Reel</span>
+                      </>
+                    ) : (
+                      <Expand className="h-3 w-3 text-cream-100" />
+                    )}
                   </span>
-                )}
-              </div>
+                </div>
 
-              <div className="flex flex-1 flex-col p-5">
-                <h3 className="font-serif text-xl font-semibold leading-snug text-ink">
-                  {pick(exp, 'name')}
-                </h3>
-                <p className="mt-2.5 flex-1 text-sm leading-relaxed text-ink-muted">
-                  {pick(exp, 'desc')}
-                </p>
+                {/* Bottom Service Info & Direct CTA */}
+                <div className="relative z-10 flex flex-col p-5 text-white">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewerMuted(false);
+                      setViewerIndex(idx);
+                    }}
+                    className="text-left focus:outline-none"
+                  >
+                    <h3 className="font-serif text-2xl font-semibold leading-snug text-white drop-shadow-sm">
+                      {serviceName}
+                    </h3>
+                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-cream-100/85">
+                      {pick(exp, 'desc')}
+                    </p>
+                  </button>
 
-                <div className="mt-5 flex items-center justify-between border-t border-sage-100 pt-4">
-                  <div className="text-sm font-semibold text-sage-700">
-                    {Number(exp.price) > 0 ? formatCOP(exp.price) : (
-                      <span className="inline-flex items-center gap-1 text-xs text-sage-600">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        {lang === 'en' ? 'On request' : 'Bajo solicitud'}
-                      </span>
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/15 pt-3.5">
+                    <div className="min-w-0">
+                      {isComingSoon ? (
+                        <span className="text-xs font-semibold text-gold-400">
+                          {lang === 'en' ? 'New experience' : 'Nueva experiencia'}
+                        </span>
+                      ) : Number(exp.price) > 0 ? (
+                        <span className="font-serif text-xl font-bold text-white">
+                          {formatCOP(exp.price)}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-cream-200">
+                          <Sparkles className="h-3.5 w-3.5 text-gold-400" />
+                          {lang === 'en' ? 'On request' : 'Bajo solicitud'}
+                        </span>
+                      )}
+                    </div>
+
+                    {!isComingSoon && exp.addable_to_booking && onBookWithExperience ? (
+                      <button
+                        type="button"
+                        onClick={() => onBookWithExperience(exp.id)}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cream-200 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm transition-all hover:bg-white"
+                      >
+                        <PlusCircle className="h-3.5 w-3.5 text-sage-700" />
+                        <span>{lang === 'en' ? 'Add to stay' : 'Añadir'}</span>
+                      </button>
+                    ) : (
+                      <a
+                        href={buildServiceWhatsAppUrl(
+                          settings.whatsapp_number,
+                          serviceName,
+                          lang
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-all hover:bg-white hover:text-ink"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>{lang === 'en' ? 'Inquire' : 'Consultar'}</span>
+                      </a>
                     )}
                   </div>
-                  {exp.addable_to_booking && onBookWithExperience && (
-                    <button
-                      type="button"
-                      onClick={() => onBookWithExperience(exp.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-sage-600 transition-colors hover:text-sage-900"
-                    >
-                      <PlusCircle className="h-3.5 w-3.5" />
-                      <span>{lang === 'en' ? 'Add to stay' : 'Añadir'}</span>
-                    </button>
-                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Pagination Dots */}
+        {items.length > 1 && (
+          <div className="mt-4 flex items-center justify-center gap-2">
+            {items.map((exp, idx) => (
+              <button
+                key={exp.id || idx}
+                type="button"
+                onClick={() => scrollToCard(idx)}
+                aria-label={`Reel ${idx + 1}`}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  activeIndex === idx ? 'w-7 bg-sage-600' : 'w-2 bg-sage-300 hover:bg-sage-400'
+                }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Full-Screen Vertical Reel Lightbox Modal */}
+      {activeModalItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setViewerIndex(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 backdrop-blur-md sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex aspect-[9/16] max-h-[90dvh] w-full max-w-sm flex-col justify-between overflow-hidden rounded-[2rem] border border-white/15 bg-sage-950 shadow-2xl"
+          >
+            {/* Media Layer */}
+            <div className="absolute inset-0">
+              {activeModalItem.video_url &&
+              !failedVideos[activeModalItem.id || viewerIndex] ? (
+                <video
+                  key={activeModalItem.video_url}
+                  src={activeModalItem.video_url}
+                  poster={activeModalItem.image_url || '/images/ecolodge/wellness-spa.jpg'}
+                  autoPlay
+                  muted={viewerMuted}
+                  loop
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <img
+                  src={activeModalItem.image_url || '/images/ecolodge/wellness-spa.jpg'}
+                  alt={pick(activeModalItem, 'name')}
+                  className="h-full w-full object-cover"
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/40" />
+            </div>
+
+            {/* Top Progress Segments + Controls */}
+            <div className="relative z-10 p-4">
+              <div className="mb-3 flex gap-1.5">
+                {items.map((it, i) => (
+                  <button
+                    key={it.id || i}
+                    type="button"
+                    onClick={() => setViewerIndex(i)}
+                    aria-label={`Reel ${i + 1}`}
+                    className={`h-1 flex-1 rounded-full transition-all ${
+                      i === viewerIndex ? 'bg-white' : 'bg-white/35'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between">
+                {activeModalItem.coming_soon ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                    <Sparkles className="h-3 w-3" />
+                    {lang === 'en' ? 'Coming Soon' : 'Próximamente'}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
+                    <Clock className="h-3 w-3 text-gold-400" />
+                    {pick(activeModalItem, 'duration') || 'La Font Ecolodge'}
+                  </span>
+                )}
+
+                <div className="flex items-center gap-2">
+                  {activeModalItem.video_url &&
+                    !failedVideos[activeModalItem.id || viewerIndex] && (
+                      <button
+                        type="button"
+                        onClick={() => setViewerMuted((m) => !m)}
+                        aria-label={viewerMuted ? 'Activar sonido' : 'Silenciar'}
+                        className="rounded-full bg-black/50 p-2 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+                      >
+                        {viewerMuted ? (
+                          <VolumeX className="h-4 w-4" />
+                        ) : (
+                          <Volume2 className="h-4 w-4" />
+                        )}
+                      </button>
+                    )}
+                  <button
+                    type="button"
+                    onClick={() => setViewerIndex(null)}
+                    aria-label="Cerrar"
+                    className="rounded-full bg-black/50 p-2 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
             </div>
-          ))}
+
+            {/* Side Prev / Next Tap Arrows */}
+            {items.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setViewerIndex((viewerIndex - 1 + items.length) % items.length)
+                  }
+                  aria-label="Anterior"
+                  className="absolute left-2.5 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/40 p-2 text-white backdrop-blur-md transition-colors hover:bg-black/70"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewerIndex((viewerIndex + 1) % items.length)}
+                  aria-label="Siguiente"
+                  className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/40 p-2 text-white backdrop-blur-md transition-colors hover:bg-black/70"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            )}
+
+            {/* Bottom Caption & Action */}
+            <div className="relative z-10 p-5 text-white">
+              <h3 className="font-serif text-2xl font-semibold leading-tight">
+                {pick(activeModalItem, 'name')}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-cream-100/90">
+                {pick(activeModalItem, 'desc')}
+              </p>
+
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/15 pt-4">
+                <div>
+                  {activeModalItem.coming_soon ? (
+                    <span className="text-xs font-semibold text-gold-400">
+                      {lang === 'en' ? 'Available soon' : 'Disponible próximamente'}
+                    </span>
+                  ) : Number(activeModalItem.price) > 0 ? (
+                    <span className="font-serif text-2xl font-bold text-white">
+                      {formatCOP(activeModalItem.price)}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-medium text-cream-200">
+                      {lang === 'en' ? 'On request' : 'Bajo solicitud'}
+                    </span>
+                  )}
+                </div>
+
+                {!activeModalItem.coming_soon &&
+                activeModalItem.addable_to_booking &&
+                onBookWithExperience ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const id = activeModalItem.id;
+                      setViewerIndex(null);
+                      onBookWithExperience(id);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-cream-200 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-white"
+                  >
+                    <PlusCircle className="h-4 w-4 text-sage-700" />
+                    <span>{lang === 'en' ? 'Add to stay' : 'Agregar a reserva'}</span>
+                  </button>
+                ) : (
+                  <a
+                    href={buildServiceWhatsAppUrl(
+                      settings.whatsapp_number,
+                      pick(activeModalItem, 'name'),
+                      lang
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1ebe5d]"
+                  >
+                    <MessageCircle className="h-4 w-4 fill-current" />
+                    <span>WhatsApp</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

@@ -66,12 +66,23 @@ export function getColombianHolidaysForYear(year) {
   return holidays;
 }
 
+export function isColombianHoliday(ymd) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;
+  return getColombianHolidaysForYear(Number(ymd.slice(0, 4))).has(ymd);
+}
+
+/**
+ * Experiencia Premium nights in Colombia:
+ * - Friday to Saturday (dow === 5)
+ * - Saturday to Sunday (dow === 6)
+ * - Sunday to Monday (dow === 0) ONLY when that Monday is a Colombian public holiday
+ */
 export function isPremiumNight(ymd) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;
   const [y, m, d] = ymd.split('-').map(Number);
   const dow = new Date(Date.UTC(y, m - 1, d, 12, 0, 0)).getUTCDay();
   if (dow === 5 || dow === 6) return true;
-  if (dow === 0 && getColombianHolidaysForYear(y).has(addDaysYmd(ymd, 1))) return true;
+  if (dow === 0 && isColombianHoliday(addDaysYmd(ymd, 1))) return true;
   return false;
 }
 

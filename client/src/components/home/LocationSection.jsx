@@ -23,27 +23,27 @@ export default function LocationSection() {
           <h2 className="section-title mt-3">{pick(policies, 'title')}</h2>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="mt-12 grid grid-cols-1 gap-8 lg:mt-14 lg:grid-cols-12 lg:gap-10">
           {/* Interactive Map + Distances */}
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <div className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-soft">
               <iframe
                 title="Mapa La Font Ecolodge — Buenavista, Quindío"
                 src={osmUrl}
-                className="h-72 w-full border-0 sm:h-80"
+                className="h-64 w-full border-0 sm:h-80"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
-              <div className="p-6">
+              <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex min-w-0 items-start gap-2.5">
                     <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-sage-600" />
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="font-serif text-xl font-semibold text-ink">
                         Buenavista, Quindío — Colombia
                       </h3>
                       <p className="text-sm text-ink-muted">
-                        {pick(settings, 'address') || 'Vía Las Gurrías Km 2.8, Buenavista, Quindío'}
+                        {pick(settings, 'address') || 'Vereda Las Gurrías Km 2.8, Buenavista, Quindío'}
                       </p>
                     </div>
                   </div>
@@ -53,9 +53,9 @@ export default function LocationSection() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-sage-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sage-600"
                   >
-                    <Navigation className="h-3.5 w-3.5" />
+                    <Navigation className="h-3.5 w-3.5 shrink-0" />
                     <span>{t('map_directions')}</span>
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="h-3 w-3 shrink-0" />
                   </a>
                 </div>
 
@@ -65,10 +65,10 @@ export default function LocationSection() {
                     {distances.map((d, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between rounded-xl bg-cream-50 px-3.5 py-2.5 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-xl bg-cream-50 px-3.5 py-2.5 text-xs"
                       >
-                        <span className="font-medium text-ink">{pick(d, 'place')}</span>
-                        <span className="font-semibold text-sage-700">{d.distance}</span>
+                        <span className="min-w-0 font-medium text-ink">{pick(d, 'place')}</span>
+                        <span className="shrink-0 font-semibold text-sage-700">{d.distance}</span>
                       </div>
                     ))}
                   </div>
@@ -78,23 +78,23 @@ export default function LocationSection() {
           </div>
 
           {/* Policies & Check-in Info */}
-          <div className="flex flex-col justify-between gap-5 lg:col-span-6">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-sage-200 bg-white p-5 shadow-soft">
+          <div className="flex min-w-0 flex-col justify-between gap-5 lg:col-span-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4 shadow-soft sm:p-5">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-600">
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-4 w-4 shrink-0" />
                   <span>Check-in</span>
                 </div>
-                <div className="mt-2 font-serif text-3xl font-semibold text-ink">
+                <div className="mt-2 font-serif text-2xl font-semibold text-ink sm:text-3xl">
                   {settings.check_in_time || '15:00'}
                 </div>
               </div>
-              <div className="rounded-2xl border border-sage-200 bg-white p-5 shadow-soft">
+              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4 shadow-soft sm:p-5">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-600">
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-4 w-4 shrink-0" />
                   <span>Check-out</span>
                 </div>
-                <div className="mt-2 font-serif text-3xl font-semibold text-ink">
+                <div className="mt-2 font-serif text-2xl font-semibold text-ink sm:text-3xl">
                   {settings.check_out_time || '12:00'}
                 </div>
               </div>

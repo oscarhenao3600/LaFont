@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { getTodayIso } from '../../utils/format.js';
+import { isPremiumNight } from '../../utils/pricing.js';
 
 const MONTHS_ES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -24,6 +25,7 @@ export default function AvailabilityCalendar({
   checkOut,
   onRangeChange,
   loading = false,
+  hasPremiumRate = false,
 }) {
   const { lang, t } = useLanguage();
   const todayIso = getTodayIso();
@@ -110,9 +112,9 @@ export default function AvailabilityCalendar({
     viewYear > now.getFullYear() || (viewYear === now.getFullYear() && viewMonth > now.getMonth());
 
   return (
-    <div className="rounded-2xl border border-sage-200 bg-white p-4 sm:p-5">
+    <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-3.5 sm:p-5">
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between sm:mb-4">
         <button
           type="button"
           onClick={prevMonth}
@@ -122,7 +124,7 @@ export default function AvailabilityCalendar({
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <div className="font-serif text-xl font-semibold text-ink">
+        <div className="font-serif text-lg font-semibold text-ink sm:text-xl">
           {months[viewMonth]} {viewYear}
         </div>
         <button
@@ -145,9 +147,9 @@ export default function AvailabilityCalendar({
       </p>
 
       {/* Weekdays */}
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wider text-ink-muted sm:text-[11px]">
         {weekdays.map((wd) => (
-          <div key={wd} className="py-1.5">
+          <div key={wd} className="py-1">
             {wd}
           </div>
         ))}
@@ -163,6 +165,7 @@ export default function AvailabilityCalendar({
           const isStart = checkIn === iso;
           const isEnd = checkOut === iso;
           const isInRange = checkIn && checkOut && iso > checkIn && iso < checkOut;
+          const isPremium = hasPremiumRate && isPremiumNight(iso);
 
           // Allow clicking a blocked date ONLY if choosing check-out and all prior nights are free
           const canSelectAsCheckout =
@@ -170,7 +173,7 @@ export default function AvailabilityCalendar({
           const disabled = isPast || (isBlocked && !canSelectAsCheckout);
 
           let cellClasses =
-            'relative flex h-10 w-full items-center justify-center rounded-xl text-sm font-medium transition-all ';
+            'relative flex h-9 sm:h-10 w-full flex-col items-center justify-center rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all ';
           if (isStart || isEnd) {
             cellClasses += 'bg-sage-600 text-white shadow-sm font-semibold';
           } else if (isInRange) {
@@ -190,9 +193,17 @@ export default function AvailabilityCalendar({
               type="button"
               disabled={disabled}
               onClick={() => handleDayClick(iso)}
+              title={isPremium && !disabled ? t('premium_experience_label') : undefined}
               className={cellClasses}
             >
-              {day}
+              <span>{day}</span>
+              {isPremium && !isPast && !(isBlocked && !canSelectAsCheckout) && (
+                <span
+                  className={`mt-0.5 h-1 w-1 rounded-full ${
+                    isStart || isEnd ? 'bg-gold-400' : 'bg-amber-500'
+                  }`}
+                />
+              )}
             </button>
           );
         })}
@@ -205,19 +216,25 @@ export default function AvailabilityCalendar({
       )}
 
       {/* Legend */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-4 border-t border-sage-100 pt-3 text-[11px] text-ink-muted">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 border-t border-sage-100 pt-3 text-[11px] text-ink-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full border border-sage-300 bg-white" />
+          <span className="h-2.5 w-2.5 rounded-full border border-sage-300 bg-white" />
           {t('calendar_available')}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-sage-600" />
+          <span className="h-2.5 w-2.5 rounded-full bg-sage-600" />
           {t('calendar_selected')}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-rose-200" />
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-200" />
           {t('calendar_blocked')}
         </span>
+        {hasPremiumRate && (
+          <span className="inline-flex items-center gap-1.5 text-amber-800">
+            <span className="h-2 w-2 rounded-full bg-amber-500" />
+            {t('premium_experience_label')}
+          </span>
+        )}
       </div>
     </div>
   );

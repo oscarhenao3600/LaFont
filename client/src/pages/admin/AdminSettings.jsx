@@ -165,7 +165,7 @@ export default function AdminSettings() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               Número Oficial de WhatsApp (con indicativo, solo dígitos) *
             </label>
@@ -182,7 +182,7 @@ export default function AdminSettings() {
             </p>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               Teléfono visible en pie de página
             </label>
@@ -194,7 +194,33 @@ export default function AdminSettings() {
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
+            <label className="mb-1 block text-xs font-semibold text-sage-700">
+              Dirección / Ubicación (Español)
+            </label>
+            <input
+              type="text"
+              placeholder="Vereda Las Gurrías Km 2.8, Buenavista, Quindío, Colombia"
+              value={settings.address_es || ''}
+              onChange={(e) => setSettings({ ...settings, address_es: e.target.value })}
+              className="input-luxury text-xs"
+            />
+          </div>
+
+          <div className="min-w-0">
+            <label className="mb-1 block text-xs font-semibold text-sage-700">
+              Address / Location (English)
+            </label>
+            <input
+              type="text"
+              placeholder="Vereda Las Gurrías Km 2.8, Buenavista, Quindío, Colombia"
+              value={settings.address_en || ''}
+              onChange={(e) => setSettings({ ...settings, address_en: e.target.value })}
+              className="input-luxury text-xs"
+            />
+          </div>
+
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               Saludo inicial WhatsApp (Español)
             </label>
@@ -206,7 +232,7 @@ export default function AdminSettings() {
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               Initial WhatsApp Greeting (English)
             </label>
@@ -330,7 +356,7 @@ export default function AdminSettings() {
         </div>
 
         <form onSubmit={handleSaveGcalSettings} className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               ID del Calendario de Google
             </label>
@@ -353,7 +379,7 @@ export default function AdminSettings() {
             )}
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               Si un evento NO menciona ninguna cabaña
             </label>
@@ -369,7 +395,7 @@ export default function AdminSettings() {
             </select>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               Sincronización bidireccional (Admin → Google)
             </label>
@@ -474,9 +500,9 @@ export default function AdminSettings() {
               key={c.id}
               className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream-50 px-4 py-3 text-xs"
             >
-              <div>
+              <div className="min-w-0">
                 <div className="font-semibold text-ink">{c.name}</div>
-                <div className="font-mono text-[11px] text-ink-muted">
+                <div className="break-all font-mono text-[11px] text-ink-muted">
                   {window.location.origin}
                   {c.exportPath}
                 </div>

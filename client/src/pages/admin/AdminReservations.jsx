@@ -123,9 +123,9 @@ export default function AdminReservations() {
       {showManual && (
         <form
           onSubmit={handleCreateManual}
-          className="grid grid-cols-1 gap-4 rounded-3xl border border-sage-200 bg-white p-6 shadow-soft sm:grid-cols-2 lg:grid-cols-3"
+          className="grid grid-cols-1 gap-4 rounded-3xl border border-sage-200 bg-white p-5 shadow-soft sm:grid-cols-2 sm:p-6 lg:grid-cols-3"
         >
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">Cabaña</label>
             <select
               value={manualForm.cabinId}
@@ -139,7 +139,7 @@ export default function AdminReservations() {
               ))}
             </select>
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               Nombre del Huésped *
             </label>
@@ -151,7 +151,7 @@ export default function AdminReservations() {
               className="input-luxury py-2"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">
               WhatsApp / Teléfono
             </label>
@@ -162,7 +162,7 @@ export default function AdminReservations() {
               className="input-luxury py-2"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">Check-in</label>
             <input
               type="date"
@@ -172,7 +172,7 @@ export default function AdminReservations() {
               className="input-luxury py-2"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">Check-out</label>
             <input
               type="date"
@@ -183,7 +183,7 @@ export default function AdminReservations() {
               className="input-luxury py-2"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-xs font-semibold text-sage-700">Notas</label>
             <input
               type="text"

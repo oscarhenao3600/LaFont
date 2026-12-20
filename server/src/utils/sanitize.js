@@ -17,9 +17,10 @@ export function sanitizeUrl(value, maxLen = 1000) {
   if (typeof value !== 'string') return '';
   const trimmed = value.trim().slice(0, maxLen);
   if (!trimmed) return '';
-  // Allow relative local paths (/images/..., /uploads/...) or http(s) URLs only
+  // Allow relative local paths (/images/..., /videos/..., /uploads/...) or http(s) URLs only
   if (
     trimmed.startsWith('/images/') ||
+    trimmed.startsWith('/videos/') ||
     trimmed.startsWith('/uploads/') ||
     /^https?:\/\/[^\s<>"]+$/i.test(trimmed)
   ) {

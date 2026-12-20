@@ -94,7 +94,7 @@ export default function Footer() {
             <ul className="mt-5 space-y-3.5 text-sm text-cream-200/80">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" />
-                <span>{pick(settings, 'address') || 'Vía Las Gurrías Km 2.8, Buenavista, Quindío'}</span>
+                <span>{pick(settings, 'address') || 'Vereda Las Gurrías Km 2.8, Buenavista, Quindío'}</span>
               </li>
               {settings.contact_phone && (
                 <li className="flex items-center gap-2.5">
