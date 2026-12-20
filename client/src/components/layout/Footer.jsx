@@ -4,6 +4,7 @@ import { MapPin, Mail, Phone, ExternalLink, ShieldCheck, MessageCircle } from 'l
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { buildGeneralWhatsAppUrl } from '../../utils/whatsapp.js';
+import SocialLinks from './SocialLinks.jsx';
 
 export default function Footer() {
   const { lang, t, pick } = useLanguage();
@@ -49,6 +50,10 @@ export default function Footer() {
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
+            </div>
+
+            <div className="mt-5">
+              <SocialLinks settings={settings} variant="dark" />
             </div>
           </div>
 

@@ -251,6 +251,23 @@ export async function initDatabase() {
     );
   }
 
+  // Clean legacy placeholder instagram_url ('https://www.instagram.com/') once so empty icon isn't shown before admin sets real profile
+  const socialCleanFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v2_social_placeholder_clean',
+  ]);
+  if (!socialCleanFlag) {
+    db.run(`
+      UPDATE site_settings
+      SET value = '', updated_at = datetime('now')
+      WHERE key = 'instagram_url' AND value IN ('https://www.instagram.com/', 'https://www.instagram.com');
+    `);
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v2_social_placeholder_clean', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

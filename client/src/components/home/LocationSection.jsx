@@ -2,6 +2,7 @@ import React from 'react';
 import { MapPin, Navigation, Clock, ShieldCheck, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
+import SocialLinks, { getActiveSocialNetworks } from '../layout/SocialLinks.jsx';
 
 export default function LocationSection() {
   const { lang, t, pick } = useLanguage();
@@ -71,6 +72,15 @@ export default function LocationSection() {
                         <span className="shrink-0 font-semibold text-sage-700">{d.distance}</span>
                       </div>
                     ))}
+                  </div>
+                )}
+                {/* Active Social Media Links */}
+                {getActiveSocialNetworks(settings).length > 0 && (
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-sage-100 pt-4">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-sage-700">
+                      {lang === 'en' ? 'Follow La Font' : 'Síguenos en redes'}
+                    </span>
+                    <SocialLinks settings={settings} variant="light" />
                   </div>
                 )}
               </div>

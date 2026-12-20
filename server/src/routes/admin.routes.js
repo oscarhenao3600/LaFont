@@ -674,6 +674,33 @@ router.put('/sections/:key', (req, res) => {
 /**
  * Site Settings (WhatsApp Number, Greeting, Contact Info, Booking iCal future config)
  */
+const SOCIAL_URL_KEYS = new Set([
+  'instagram_url',
+  'facebook_url',
+  'tiktok_url',
+  'youtube_url',
+  'tripadvisor_url',
+  'booking_url',
+]);
+
+function normalizeSocialUrl(key, rawValue) {
+  const val = String(rawValue || '').trim();
+  if (!val) return '';
+
+  // Support @handle shortcuts for convenience in Admin
+  if (val.startsWith('@')) {
+    const handle = val.slice(1).replace(/[^\w.-]/g, '');
+    if (!handle) return '';
+    if (key === 'instagram_url') return `https://www.instagram.com/${handle}`;
+    if (key === 'tiktok_url') return `https://www.tiktok.com/@${handle}`;
+    if (key === 'youtube_url') return `https://www.youtube.com/@${handle}`;
+    if (key === 'facebook_url') return `https://www.facebook.com/${handle}`;
+  }
+
+  const withProtocol = /^https?:\/\//i.test(val) ? val : `https://${val}`;
+  return sanitizeUrl(withProtocol);
+}
+
 const ALLOWED_SETTINGS = new Set([
   'brand_name',
   'tagline_es',
@@ -686,6 +713,10 @@ const ALLOWED_SETTINGS = new Set([
   'address_es',
   'address_en',
   'instagram_url',
+  'facebook_url',
+  'tiktok_url',
+  'youtube_url',
+  'tripadvisor_url',
   'booking_url',
   'check_in_time',
   'check_out_time',
@@ -716,8 +747,8 @@ router.put('/settings', (req, res) => {
     let cleanValue = sanitizeText(String(value ?? ''), 600);
     if (key === 'whatsapp_number') {
       cleanValue = cleanValue.replace(/[^\d]/g, '').slice(0, 20);
-    } else if (key === 'instagram_url' || key === 'booking_url') {
-      cleanValue = sanitizeUrl(cleanValue);
+    } else if (SOCIAL_URL_KEYS.has(key)) {
+      cleanValue = normalizeSocialUrl(key, cleanValue);
     }
     execute(
       `INSERT INTO site_settings (key, value, updated_at)

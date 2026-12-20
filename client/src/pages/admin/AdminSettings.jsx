@@ -10,6 +10,7 @@ import {
   Loader2,
   CalendarCheck2,
   AlertCircle,
+  Share2,
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useSite } from '../../context/SiteContext.jsx';
@@ -283,6 +284,100 @@ export default function AdminSettings() {
               onChange={(e) => setSettings({ ...settings, usd_exchange_rate: e.target.value })}
               className="input-luxury text-xs"
             />
+          </div>
+        </div>
+
+        {/* Social Media & Booking Links (100% Administrable) */}
+        <div className="space-y-4 border-t border-sage-100 pt-5">
+          <div className="flex items-center gap-2">
+            <Share2 className="h-4 w-4 text-sage-600" />
+            <h3 className="font-serif text-xl font-semibold text-ink">
+              Redes Sociales y Plataformas Oficiales
+            </h3>
+          </div>
+          <p className="text-xs text-ink-muted">
+            Pega el enlace completo o el usuario con <strong>@</strong> de cada red social de La Font
+            Ecolodge. Las redes que dejes vacías se ocultarán automáticamente en el sitio público.
+          </p>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-semibold text-sage-700">
+                Instagram (URL o @usuario)
+              </label>
+              <input
+                type="text"
+                placeholder="https://www.instagram.com/lafontecolodge o @lafontecolodge"
+                value={settings.instagram_url || ''}
+                onChange={(e) => setSettings({ ...settings, instagram_url: e.target.value })}
+                className="input-luxury text-xs"
+              />
+            </div>
+
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-semibold text-sage-700">
+                TikTok (URL o @usuario)
+              </label>
+              <input
+                type="text"
+                placeholder="https://www.tiktok.com/@lafontecolodge o @lafontecolodge"
+                value={settings.tiktok_url || ''}
+                onChange={(e) => setSettings({ ...settings, tiktok_url: e.target.value })}
+                className="input-luxury text-xs"
+              />
+            </div>
+
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-semibold text-sage-700">
+                Facebook (URL de página)
+              </label>
+              <input
+                type="text"
+                placeholder="https://www.facebook.com/lafontecolodge"
+                value={settings.facebook_url || ''}
+                onChange={(e) => setSettings({ ...settings, facebook_url: e.target.value })}
+                className="input-luxury text-xs"
+              />
+            </div>
+
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-semibold text-sage-700">
+                YouTube (URL o @canal)
+              </label>
+              <input
+                type="text"
+                placeholder="https://www.youtube.com/@lafontecolodge"
+                value={settings.youtube_url || ''}
+                onChange={(e) => setSettings({ ...settings, youtube_url: e.target.value })}
+                className="input-luxury text-xs"
+              />
+            </div>
+
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-semibold text-sage-700">
+                TripAdvisor (URL opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="https://www.tripadvisor.co/..."
+                value={settings.tripadvisor_url || ''}
+                onChange={(e) => setSettings({ ...settings, tripadvisor_url: e.target.value })}
+                className="input-luxury text-xs"
+              />
+            </div>
+
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-semibold text-sage-700">
+                Enlace Booking.com (opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="https://www.booking.com/hotel/co/la-font-ecolodge.es.html"
+                value={settings.booking_url || ''}
+                onChange={(e) => setSettings({ ...settings, booking_url: e.target.value })}
+                className="input-luxury text-xs"
+              />
+            </div>
           </div>
         </div>
 

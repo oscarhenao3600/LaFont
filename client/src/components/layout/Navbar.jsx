@@ -2,9 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, Globe, ShieldCheck, Calendar } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { useSite } from '../../context/SiteContext.jsx';
+import SocialLinks from './SocialLinks.jsx';
 
 export default function Navbar({ onQuickBook }) {
   const { lang, toggleLang, t } = useLanguage();
+  const { settings } = useSite();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -196,6 +199,10 @@ export default function Navbar({ onQuickBook }) {
               <ShieldCheck className="h-4 w-4" />
               <span>{lang === 'en' ? 'Administrator Portal' : 'Panel de Administrador'}</span>
             </Link>
+
+            <div className="flex justify-center pt-2">
+              <SocialLinks settings={settings} variant="light" />
+            </div>
           </div>
         </div>
       )}
