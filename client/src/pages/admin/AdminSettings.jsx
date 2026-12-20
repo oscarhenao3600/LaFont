@@ -136,9 +136,9 @@ export default function AdminSettings() {
   return (
     <div className="space-y-8">
       <div>
-        <span className="section-eyebrow">Ajustes del Ecolodge y Seguridad</span>
+        <span className="section-eyebrow">Ajustes del Ecolodge, Redes y Seguridad</span>
         <h1 className="mt-1 font-serif text-4xl font-semibold text-ink">
-          WhatsApp, Booking iCal y Seguridad
+          WhatsApp, Redes Sociales y Seguridad
         </h1>
       </div>
 

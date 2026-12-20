@@ -21,7 +21,7 @@ const NAV_ITEMS = [
   { to: '/admin/calendario', label: 'Calendario y Bloqueos', icon: CalendarDays },
   { to: '/admin/reservas', label: 'Reservas WhatsApp', icon: ClipboardList },
   { to: '/admin/contenido', label: 'Contenido Web (CMS)', icon: FileEdit },
-  { to: '/admin/configuracion', label: 'WhatsApp y Seguridad', icon: Settings },
+  { to: '/admin/configuracion', label: 'WhatsApp, Redes y Ajustes', icon: Settings },
 ];
 
 export default function AdminLayout() {
