@@ -10,6 +10,8 @@ import {
   Calendar,
   MessageCircle,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar.jsx';
 import Footer from '../components/layout/Footer.jsx';
@@ -149,35 +151,62 @@ export default function CabinDetailPage() {
           </div>
         </div>
 
-        {/* Multi-photo Gallery */}
-        <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="overflow-hidden rounded-[2rem] bg-sage-100 shadow-luxury lg:col-span-9">
+        {/* Ordered Multi-photo Gallery (#1 Principal, #2 Secundaria, #3...) */}
+        <div className="mt-8 space-y-3">
+          <div className="relative overflow-hidden rounded-3xl bg-sage-100 shadow-luxury sm:rounded-[2rem]">
             <img
               src={images[activeImg] || images[0]}
-              alt={pick(cabin, 'name')}
-              className="aspect-[16/10] w-full object-cover"
+              alt={`${pick(cabin, 'name')} — ${activeImg + 1}`}
+              className="aspect-[16/10] max-h-[560px] w-full object-cover transition-all duration-500"
             />
+
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveImg((i) => (i - 1 + images.length) % images.length)}
+                  aria-label="Foto anterior"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2.5 text-white backdrop-blur-md transition-colors hover:bg-black/70 sm:left-5"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveImg((i) => (i + 1) % images.length)}
+                  aria-label="Siguiente foto"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2.5 text-white backdrop-blur-md transition-colors hover:bg-black/70 sm:right-5"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+                <span className="absolute bottom-3 right-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                  {activeImg + 1} / {images.length}
+                </span>
+              </>
+            )}
           </div>
-          <div className="grid grid-cols-3 gap-3 lg:col-span-3 lg:grid-cols-1">
-            {images.map((img, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setActiveImg(i)}
-                className={`overflow-hidden rounded-2xl border-2 transition-all ${
-                  activeImg === i
-                    ? 'border-sage-600 shadow-md'
-                    : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
-                <img
-                  src={img}
-                  alt={`${pick(cabin, 'name')} ${i + 1}`}
-                  className="aspect-[4/3] w-full object-cover"
-                />
-              </button>
-            ))}
-          </div>
+
+          {images.length > 1 && (
+            <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 pt-1 sm:gap-3">
+              {images.map((img, i) => (
+                <button
+                  key={`${img}-${i}`}
+                  type="button"
+                  onClick={() => setActiveImg(i)}
+                  className={`relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl border-2 transition-all sm:h-24 sm:w-36 ${
+                    activeImg === i
+                      ? 'border-sage-600 shadow-md ring-2 ring-sage-500/30'
+                      : 'border-transparent opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={img}
+                    alt={`${pick(cabin, 'name')} ${i + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Main Content + Interactive Availability Sidebar */}

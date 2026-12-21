@@ -3,6 +3,7 @@ import { Calendar, Users, Search, ArrowDown, Sparkles, RotateCcw, Pause, Play } 
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { getTodayIso, addDaysIso } from '../../utils/format.js';
+import { extractOrderedUrls } from '../admin/OrderedPhotoGalleryEditor.jsx';
 
 export default function HeroSection({ onSearchAvailability, activeSearch, onClearSearch }) {
   const { lang, t, pick } = useLanguage();
@@ -48,7 +49,23 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
   }, [activeVideoUrl]);
 
   const showVideo = Boolean(activeVideoUrl && !videoFailed);
-  const posterImage = hero.image_url || '/images/ecolodge/hero-ecolodge.jpg';
+  const heroPhotos = extractOrderedUrls(hero, '/images/ecolodge/hero-ecolodge.jpg');
+  const posterImage = heroPhotos[0] || '/images/ecolodge/hero-ecolodge.jpg';
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+
+  useEffect(() => {
+    setHeroSlideIdx(0);
+  }, [heroPhotos.length]);
+
+  useEffect(() => {
+    if (showVideo || heroPhotos.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setHeroSlideIdx((i) => (i + 1) % heroPhotos.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [showVideo, heroPhotos.length]);
+
+  const activeHeroImage = heroPhotos[heroSlideIdx % heroPhotos.length] || posterImage;
   const showEditorialText = hero.show_editorial_text !== false;
 
   const overlayMode = hero.video_overlay || 'medium';
@@ -109,7 +126,8 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
           />
         ) : (
           <img
-            src={posterImage}
+            key={activeHeroImage}
+            src={activeHeroImage}
             alt="La Font Ecolodge — Buenavista, Quindío"
             className="h-full w-full object-cover object-center animate-slow-zoom"
           />

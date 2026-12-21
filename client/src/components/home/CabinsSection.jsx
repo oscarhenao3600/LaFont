@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -11,6 +11,8 @@ import {
   ArrowRight,
   Coffee,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
@@ -22,6 +24,7 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
   const { settings } = useSite();
   const usdRate = Number(settings.usd_exchange_rate) || 4100;
   const searchNights = activeSearch ? calculateNights(activeSearch.checkIn, activeSearch.checkOut) : 0;
+  const [cardPhotoIdx, setCardPhotoIdx] = useState({});
 
   return (
     <section id="cabanas" className="bg-cream-100/70 py-20 lg:py-28">
@@ -70,7 +73,12 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
         ) : (
           <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
             {cabinsList.map((cabin) => {
-              const coverImg = cabin.images?.[0] || '/images/ecolodge/cabin-suite-deluxe.jpg';
+              const photos =
+                Array.isArray(cabin.images) && cabin.images.length > 0
+                  ? cabin.images
+                  : ['/images/ecolodge/cabin-suite-deluxe.jpg'];
+              const currentIdx = (cardPhotoIdx[cabin.id] || 0) % photos.length;
+              const coverImg = photos[currentIdx] || photos[0];
               const isUnavailable = cabin.isAvailableForDates === false;
               const isAvailable = cabin.isAvailableForDates === true;
 
@@ -81,7 +89,7 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
                     isUnavailable ? 'border-sage-200/60 opacity-80' : 'border-sage-200/80 shadow-soft'
                   }`}
                 >
-                  {/* Image Container */}
+                  {/* Image Container (#1 Principal by default, navigable through #2 Secundaria, #3...) */}
                   <div className="relative aspect-[4/3] overflow-hidden bg-sage-100">
                     <img
                       src={coverImg}
@@ -90,6 +98,54 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+
+                    {photos.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setCardPhotoIdx((prev) => ({
+                              ...prev,
+                              [cabin.id]: (currentIdx - 1 + photos.length) % photos.length,
+                            }));
+                          }}
+                          aria-label="Foto anterior"
+                          className="absolute left-2.5 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-white opacity-90 backdrop-blur-sm transition-all hover:bg-black/70 sm:opacity-0 sm:group-hover:opacity-100"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setCardPhotoIdx((prev) => ({
+                              ...prev,
+                              [cabin.id]: (currentIdx + 1) % photos.length,
+                            }));
+                          }}
+                          aria-label="Siguiente foto"
+                          className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-white opacity-90 backdrop-blur-sm transition-all hover:bg-black/70 sm:opacity-0 sm:group-hover:opacity-100"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                        <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 backdrop-blur-sm">
+                          {photos.map((_, pIdx) => (
+                            <button
+                              key={pIdx}
+                              type="button"
+                              aria-label={`Foto ${pIdx + 1}`}
+                              onClick={() =>
+                                setCardPhotoIdx((prev) => ({ ...prev, [cabin.id]: pIdx }))
+                              }
+                              className={`h-1.5 rounded-full transition-all ${
+                                pIdx === currentIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/55'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
 
                     {/* Top badges */}
                     <div className="absolute left-4 top-4 flex flex-wrap gap-2">

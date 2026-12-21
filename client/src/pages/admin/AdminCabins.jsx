@@ -3,18 +3,17 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Upload,
   X,
   Save,
   Eye,
   EyeOff,
   Loader2,
-  ImagePlus,
   Sparkles,
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useSite } from '../../context/SiteContext.jsx';
 import { formatCOP } from '../../utils/format.js';
+import OrderedPhotoGalleryEditor from '../../components/admin/OrderedPhotoGalleryEditor.jsx';
 
 const EMPTY_CABIN = {
   name_es: '',
@@ -46,7 +45,6 @@ export default function AdminCabins() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // null or cabin object (with id if editing)
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [newAmenityEs, setNewAmenityEs] = useState('');
@@ -63,25 +61,6 @@ export default function AdminCabins() {
   useEffect(() => {
     loadCabins();
   }, []);
-
-  const handleUploadPhoto = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setError('');
-    try {
-      const res = await api.uploadImage(file);
-      setEditing((prev) => ({
-        ...prev,
-        images: [...(prev.images || []), res.url],
-      }));
-    } catch (err) {
-      setError(err.message || 'Error al subir la imagen.');
-    } finally {
-      setUploading(false);
-      e.target.value = '';
-    }
-  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -384,66 +363,19 @@ export default function AdminCabins() {
             </div>
           </div>
 
-          {/* Photo Upload & Gallery Manager */}
-          <div className="rounded-2xl border border-sage-200 bg-cream-50 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Fotografías de la Cabaña</h3>
-                <p className="text-xs text-ink-muted">
-                  Sube imágenes reales JPG, PNG o WebP (máx. 8 MB). La primera foto será la portada.
-                </p>
-              </div>
-              <label className="btn-luxury cursor-pointer px-4 py-2 text-xs">
-                {uploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Upload className="h-4 w-4" />
-                )}
-                <span>{uploading ? 'Subiendo...' : 'Subir Fotografía'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleUploadPhoto}
-                  disabled={uploading}
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {(editing.images || []).map((url, idx) => (
-                <div
-                  key={`${url}-${idx}`}
-                  className="group relative overflow-hidden rounded-xl border border-sage-200 bg-white"
-                >
-                  <img src={url} alt="" className="aspect-[4/3] w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setEditing({
-                        ...editing,
-                        images: editing.images.filter((_, i) => i !== idx),
-                      })
-                    }
-                    className="absolute right-2 top-2 rounded-full bg-rose-600 p-1.5 text-white shadow hover:bg-rose-700"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                  {idx === 0 && (
-                    <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
-                      Portada
-                    </span>
-                  )}
-                </div>
-              ))}
-              {(!editing.images || editing.images.length === 0) && (
-                <div className="col-span-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-sage-300 py-8 text-xs text-ink-muted">
-                  <ImagePlus className="h-4 w-4" />
-                  <span>Aún no has agregado fotos a esta cabaña.</span>
-                </div>
-              )}
-            </div>
-          </div>
+          {/* Photo Upload & Ordered Gallery Manager (Principal, Secundaria, 3ª...) */}
+          <OrderedPhotoGalleryEditor
+            title="Fotografías de la Cabaña (1 · Principal, 2 · Secundaria y siguientes)"
+            helperText="Sube una o varias fotografías reales JPG, PNG o WebP (máx. 8 MB c/u). Elige cuál es la 1 · Principal (portada), cuál es la 2 · Secundaria y el orden exacto de las demás."
+            items={editing.images || []}
+            onChange={(nextImages) =>
+              setEditing((prev) => ({
+                ...prev,
+                images: nextImages,
+              }))
+            }
+            onError={setError}
+          />
 
           {/* Amenities Editor */}
           <div className="rounded-2xl border border-sage-200 bg-cream-50 p-5">

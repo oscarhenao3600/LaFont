@@ -1,13 +1,17 @@
-import React from 'react';
-import { Leaf } from 'lucide-react';
+import React, { useState } from 'react';
+import { Leaf, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
+import { extractOrderedUrls } from '../admin/OrderedPhotoGalleryEditor.jsx';
 
 export default function PhilosophySection() {
   const { pick } = useLanguage();
   const { sections } = useSite();
   const data = sections.philosophy || {};
   const highlights = data.highlights || [];
+  const photos = extractOrderedUrls(data, '/images/ecolodge/cabin-villa-mirador.jpg');
+  const [activeIdx, setActiveIdx] = useState(0);
+  const currentIdx = activeIdx % photos.length;
 
   return (
     <section className="relative overflow-hidden bg-cream-50 py-20 lg:py-28">
@@ -43,24 +47,66 @@ export default function PhilosophySection() {
             )}
           </div>
 
-          {/* Editorial Framed Photography */}
-          <div className="lg:col-span-6">
+          {/* Editorial Framed Photography (#1 Principal, #2 Secundaria, #3...) */}
+          <div className="min-w-0 lg:col-span-6">
             <div className="relative">
-              <div className="overflow-hidden rounded-[2rem] shadow-luxury">
+              <div className="relative overflow-hidden rounded-[2rem] shadow-luxury">
                 <img
-                  src={data.image_url || '/images/ecolodge/cabin-villa-mirador.jpg'}
+                  src={photos[currentIdx]}
                   alt="La Font Ecolodge — Arquitectura en armonía"
                   loading="lazy"
                   className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-105"
                 />
+                {photos.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setActiveIdx((currentIdx - 1 + photos.length) % photos.length)}
+                      aria-label="Foto anterior"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white backdrop-blur-md transition-colors hover:bg-black/70"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveIdx((currentIdx + 1) % photos.length)}
+                      aria-label="Siguiente foto"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white backdrop-blur-md transition-colors hover:bg-black/70"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
               </div>
-              <div className="pointer-events-none absolute -bottom-5 -left-5 hidden h-28 w-28 rounded-3xl border border-sage-300/60 bg-cream-200/80 p-4 shadow-soft backdrop-blur-md sm:flex sm:items-center sm:justify-center">
-                <img
-                  src="/images/brand/logo-sage.png"
-                  alt="La Font seal"
-                  className="h-full w-auto object-contain opacity-90"
-                />
-              </div>
+
+              {photos.length > 1 && (
+                <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
+                  {photos.map((imgUrl, i) => (
+                    <button
+                      key={`${imgUrl}-${i}`}
+                      type="button"
+                      onClick={() => setActiveIdx(i)}
+                      className={`h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                        i === currentIdx
+                          ? 'border-sage-600 shadow-sm'
+                          : 'border-transparent opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {photos.length <= 1 && (
+                <div className="pointer-events-none absolute -bottom-5 -left-5 hidden h-28 w-28 rounded-3xl border border-sage-300/60 bg-cream-200/80 p-4 shadow-soft backdrop-blur-md sm:flex sm:items-center sm:justify-center">
+                  <img
+                    src="/images/brand/logo-sage.png"
+                    alt="La Font seal"
+                    className="h-full w-auto object-contain opacity-90"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>

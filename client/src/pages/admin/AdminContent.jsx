@@ -6,7 +6,6 @@ import {
   Trash2,
   Loader2,
   Film,
-  Image as ImageIcon,
   ArrowUp,
   ArrowDown,
   X,
@@ -14,6 +13,9 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useSite } from '../../context/SiteContext.jsx';
+import OrderedPhotoGalleryEditor, {
+  extractOrderedUrls,
+} from '../../components/admin/OrderedPhotoGalleryEditor.jsx';
 
 const TABS = [
   { key: 'hero', label: 'Hero & Video Inicio' },
@@ -423,50 +425,23 @@ export default function AdminContent() {
               </div>
             </div>
 
-            {/* Fallback / Poster Photo */}
-            <div className="rounded-2xl border border-sage-200 bg-cream-50 p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <span className="text-xs font-semibold text-ink">
-                    Fotografía de Portada / Respaldo del Hero
-                  </span>
-                  <p className="text-[11px] text-ink-muted">
-                    Se muestra al instante mientras carga el video o como fondo fijo si no hay video.
-                  </p>
-                </div>
-                <label className="btn-luxury-outline cursor-pointer px-4 py-2 text-xs">
-                  {uploadingKey === 'hero-poster' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <ImageIcon className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {uploadingKey === 'hero-poster' ? 'Subiendo...' : 'Cambiar Fotografía'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={isBusy}
-                    onChange={(e) =>
-                      handleUploadMedia(
-                        e,
-                        'hero-poster',
-                        (url) => updateField('image_url', url),
-                        'image'
-                      )
-                    }
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              {current.image_url && (
-                <img
-                  src={current.image_url}
-                  alt="Hero poster preview"
-                  className="mt-3 max-h-56 w-full rounded-xl object-cover"
-                />
-              )}
-            </div>
+            {/* Ordered Hero Fallback / Slideshow Photos */}
+            <OrderedPhotoGalleryEditor
+              title="Fotografías del Hero (1 · Principal, 2 · Secundaria y siguientes)"
+              helperText="La 1 · Principal se usa como portada inmediata mientras carga el video (o como foto principal si no hay video). Si subes varias fotos y no tienes video activo, el Hero las alternará en el orden que definas."
+              items={extractOrderedUrls(current)}
+              onChange={(nextUrls) =>
+                setSections((prev) => ({
+                  ...prev,
+                  hero: {
+                    ...prev.hero,
+                    images: nextUrls,
+                    image_url: nextUrls[0] || '',
+                  },
+                }))
+              }
+              onError={setError}
+            />
           </>
         )}
 
@@ -513,40 +488,23 @@ export default function AdminContent() {
                 />
               </div>
             </div>
-            <div className="rounded-2xl border border-sage-200 bg-cream-50 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-ink">Fotografía de Esencia</span>
-                <label className="btn-luxury-outline cursor-pointer px-4 py-2 text-xs">
-                  {uploadingKey === 'phil-img' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Upload className="h-3.5 w-3.5" />
-                  )}
-                  <span>{uploadingKey === 'phil-img' ? 'Subiendo...' : 'Subir Foto'}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={isBusy}
-                    onChange={(e) =>
-                      handleUploadMedia(
-                        e,
-                        'phil-img',
-                        (url) => updateField('image_url', url),
-                        'image'
-                      )
-                    }
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              {current.image_url && (
-                <img
-                  src={current.image_url}
-                  alt=""
-                  className="mt-3 max-h-52 rounded-xl object-cover"
-                />
-              )}
-            </div>
+
+            <OrderedPhotoGalleryEditor
+              title="Fotografías de Esencia / Historia (1 · Principal, 2 · Secundaria y siguientes)"
+              helperText="Sube una o varias fotos para la sección Nuestra Esencia y selecciona cuál es la 1 · Principal, cuál la 2 · Secundaria y las siguientes."
+              items={extractOrderedUrls(current)}
+              onChange={(nextUrls) =>
+                setSections((prev) => ({
+                  ...prev,
+                  philosophy: {
+                    ...prev.philosophy,
+                    images: nextUrls,
+                    image_url: nextUrls[0] || '',
+                  },
+                }))
+              }
+              onError={setError}
+            />
           </>
         )}
 
@@ -583,6 +541,23 @@ export default function AdminContent() {
                 className="input-luxury"
               />
             </div>
+
+            <OrderedPhotoGalleryEditor
+              title="Fotografías de Gastronomía (1 · Principal, 2 · Secundaria y siguientes)"
+              helperText="Sube fotos de desayunos, cenas o café de origen y elige cuál será la 1 · Principal, cuál la 2 · Secundaria y el orden de las demás."
+              items={extractOrderedUrls(current)}
+              onChange={(nextUrls) =>
+                setSections((prev) => ({
+                  ...prev,
+                  gastronomy: {
+                    ...prev.gastronomy,
+                    images: nextUrls,
+                    image_url: nextUrls[0] || '',
+                  },
+                }))
+              }
+              onError={setError}
+            />
 
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -855,47 +830,15 @@ export default function AdminContent() {
                     </div>
                   </div>
 
-                  {/* Layout: Left Media Preview & Uploaders + Right Form Fields */}
+                  {/* Layout: Top Form Fields + Video Reel & Ordered Photos Below */}
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    {/* Media Column */}
+                    {/* Optional Short Video Column */}
                     <div className="space-y-2.5 lg:col-span-4">
-                      <div className="relative aspect-[9/14] max-h-72 w-full overflow-hidden rounded-2xl border border-sage-200 bg-sage-950">
-                        {exp.video_url ? (
-                          <>
-                            <video
-                              key={exp.video_url}
-                              src={exp.video_url}
-                              poster={exp.image_url || undefined}
-                              controls
-                              muted
-                              loop
-                              playsInline
-                              className="h-full w-full object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => updateExp({ video_url: '' })}
-                              className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow hover:bg-rose-700"
-                            >
-                              <X className="h-3 w-3" />
-                              <span>Quitar video</span>
-                            </button>
-                          </>
-                        ) : exp.image_url ? (
-                          <img
-                            src={exp.image_url}
-                            alt={exp.name_es || ''}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center p-4 text-center text-xs text-cream-200/70">
-                            Sube una foto o video corto para este servicio
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="btn-luxury cursor-pointer justify-center px-3 py-2 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-ink">
+                          Video Reel (Opcional)
+                        </span>
+                        <label className="btn-luxury cursor-pointer justify-center px-3 py-1.5 text-[11px]">
                           {uploadingKey === `exp-vid-${idx}` ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
@@ -919,31 +862,36 @@ export default function AdminContent() {
                             className="hidden"
                           />
                         </label>
+                      </div>
 
-                        <label className="btn-luxury-outline cursor-pointer justify-center bg-white px-3 py-2 text-[11px]">
-                          {uploadingKey === `exp-img-${idx}` ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <ImageIcon className="h-3.5 w-3.5" />
-                          )}
-                          <span>
-                            {uploadingKey === `exp-img-${idx}` ? 'Subiendo...' : 'Subir Foto'}
-                          </span>
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            disabled={isBusy}
-                            onChange={(e) =>
-                              handleUploadMedia(
-                                e,
-                                `exp-img-${idx}`,
-                                (url) => updateExp({ image_url: url }),
-                                'image'
-                              )
-                            }
-                            className="hidden"
-                          />
-                        </label>
+                      <div className="relative flex aspect-[9/14] max-h-64 w-full items-center justify-center overflow-hidden rounded-2xl border border-sage-200 bg-sage-950">
+                        {exp.video_url ? (
+                          <>
+                            <video
+                              key={exp.video_url}
+                              src={exp.video_url}
+                              poster={extractOrderedUrls(exp)[0] || undefined}
+                              controls
+                              muted
+                              loop
+                              playsInline
+                              className="h-full w-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => updateExp({ video_url: '' })}
+                              className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow hover:bg-rose-700"
+                            >
+                              <X className="h-3 w-3" />
+                              <span>Quitar video</span>
+                            </button>
+                          </>
+                        ) : (
+                          <div className="p-4 text-center text-xs text-cream-200/75">
+                            Sin video corto (se mostrarán las fotografías del servicio en el orden
+                            seleccionado abajo).
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1069,6 +1017,20 @@ export default function AdminContent() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Ordered Photos for this Service (1 · Principal, 2 · Secundaria, 3ª...) */}
+                  <OrderedPhotoGalleryEditor
+                    title={`Fotografías de "${exp.name_es || 'este servicio'}" (1 · Principal, 2 · Secundaria y siguientes)`}
+                    helperText="La 1 · Principal será la portada en el Reel; si agregas foto 2 · Secundaria y siguientes, los huéspedes podrán verlas al abrir este servicio."
+                    items={extractOrderedUrls(exp)}
+                    onChange={(nextUrls) =>
+                      updateExp({
+                        images: nextUrls,
+                        image_url: nextUrls[0] || '',
+                      })
+                    }
+                    onError={setError}
+                  />
                 </div>
               );
             })}
@@ -1078,87 +1040,14 @@ export default function AdminContent() {
         {/* ==================== GALLERY EDITOR ==================== */}
         {activeTab === 'gallery' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold text-ink">Fotos de la Galería Pública</h3>
-              <label className="btn-luxury cursor-pointer px-4 py-2 text-xs">
-                {uploadingKey === 'gal-new' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Upload className="h-4 w-4" />
-                )}
-                <span>{uploadingKey === 'gal-new' ? 'Subiendo...' : 'Subir Nueva Foto'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={isBusy}
-                  onChange={(e) =>
-                    handleUploadMedia(
-                      e,
-                      'gal-new',
-                      (url) =>
-                        updateField('images', [
-                          ...(current.images || []),
-                          {
-                            id: `gal-${Date.now()}`,
-                            url,
-                            caption_es: 'La Font Ecolodge',
-                            caption_en: 'La Font Ecolodge',
-                          },
-                        ]),
-                      'image'
-                    )
-                  }
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {(current.images || []).map((img, idx) => (
-                <div
-                  key={img.id || idx}
-                  className="overflow-hidden rounded-2xl border border-sage-200 bg-cream-50"
-                >
-                  <img src={img.url} alt="" className="aspect-[4/3] w-full object-cover" />
-                  <div className="space-y-2 p-3">
-                    <input
-                      type="text"
-                      value={img.caption_es || ''}
-                      onChange={(e) => {
-                        const next = [...current.images];
-                        next[idx] = { ...img, caption_es: e.target.value };
-                        updateField('images', next);
-                      }}
-                      placeholder="Pie de foto (ES)"
-                      className="input-luxury py-1.5 text-xs"
-                    />
-                    <input
-                      type="text"
-                      value={img.caption_en || ''}
-                      onChange={(e) => {
-                        const next = [...current.images];
-                        next[idx] = { ...img, caption_en: e.target.value };
-                        updateField('images', next);
-                      }}
-                      placeholder="Caption (EN)"
-                      className="input-luxury py-1.5 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateField(
-                          'images',
-                          current.images.filter((_, i) => i !== idx)
-                        )
-                      }
-                      className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:underline"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> Quitar foto
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <OrderedPhotoGalleryEditor
+              mode="objects"
+              title="Fotos de la Galería Pública (1 · Principal Destacada, 2 · Secundaria y siguientes)"
+              helperText="Selecciona cuál fotografía va como 1 · Principal (destacada en tamaño grande panorámico), cuál como 2 · Secundaria y el orden exacto del resto de la galería."
+              items={current.images || []}
+              onChange={(nextImages) => updateField('images', nextImages)}
+              onError={setError}
+            />
           </div>
         )}
 
@@ -1313,55 +1202,13 @@ export default function AdminContent() {
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    {/* Optional Media Preview & Uploaders */}
+                    {/* Optional Video Reel Preview & Uploader */}
                     <div className="space-y-2.5 lg:col-span-4">
-                      <div className="relative flex aspect-[9/13] max-h-64 w-full items-center justify-center overflow-hidden rounded-2xl border border-sage-200 bg-white">
-                        {rev.video_url ? (
-                          <>
-                            <video
-                              key={rev.video_url}
-                              src={rev.video_url}
-                              poster={rev.image_url || undefined}
-                              controls
-                              muted
-                              loop
-                              playsInline
-                              className="h-full w-full bg-black object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => updateRev({ video_url: '' })}
-                              className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow hover:bg-rose-700"
-                            >
-                              <X className="h-3 w-3" />
-                              <span>Quitar video</span>
-                            </button>
-                          </>
-                        ) : rev.image_url ? (
-                          <>
-                            <img
-                              src={rev.image_url}
-                              alt={rev.author || ''}
-                              className="h-full w-full object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => updateRev({ image_url: '' })}
-                              className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow hover:bg-rose-700"
-                            >
-                              <X className="h-3 w-3" />
-                              <span>Quitar foto</span>
-                            </button>
-                          </>
-                        ) : (
-                          <div className="p-4 text-center text-xs text-ink-muted">
-                            Solo texto (opcional: sube un video Reel o foto del testimonio)
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="btn-luxury cursor-pointer justify-center px-3 py-2 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-ink">
+                          Video Reel (Opcional)
+                        </span>
+                        <label className="btn-luxury cursor-pointer justify-center px-3 py-1.5 text-[11px]">
                           {uploadingKey === `rev-vid-${idx}` ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
@@ -1385,31 +1232,35 @@ export default function AdminContent() {
                             className="hidden"
                           />
                         </label>
+                      </div>
 
-                        <label className="btn-luxury-outline cursor-pointer justify-center bg-white px-3 py-2 text-[11px]">
-                          {uploadingKey === `rev-img-${idx}` ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <ImageIcon className="h-3.5 w-3.5" />
-                          )}
-                          <span>
-                            {uploadingKey === `rev-img-${idx}` ? 'Subiendo...' : 'Subir Foto'}
-                          </span>
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            disabled={isBusy}
-                            onChange={(e) =>
-                              handleUploadMedia(
-                                e,
-                                `rev-img-${idx}`,
-                                (url) => updateRev({ image_url: url }),
-                                'image'
-                              )
-                            }
-                            className="hidden"
-                          />
-                        </label>
+                      <div className="relative flex aspect-[9/13] max-h-60 w-full items-center justify-center overflow-hidden rounded-2xl border border-sage-200 bg-white">
+                        {rev.video_url ? (
+                          <>
+                            <video
+                              key={rev.video_url}
+                              src={rev.video_url}
+                              poster={extractOrderedUrls(rev)[0] || undefined}
+                              controls
+                              muted
+                              loop
+                              playsInline
+                              className="h-full w-full bg-black object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => updateRev({ video_url: '' })}
+                              className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow hover:bg-rose-700"
+                            >
+                              <X className="h-3 w-3" />
+                              <span>Quitar video</span>
+                            </button>
+                          </>
+                        ) : (
+                          <div className="p-4 text-center text-xs text-ink-muted">
+                            Sin video Reel (opcional: sube un video corto aquí o fotografías abajo).
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1481,6 +1332,20 @@ export default function AdminContent() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Ordered Photos for this Testimonial (Optional: 1 · Principal, 2 · Secundaria...) */}
+                  <OrderedPhotoGalleryEditor
+                    title={`Fotografías de "${rev.author || 'este testimonio'}" (Opcional: 1 · Principal, 2 · Secundaria...)`}
+                    helperText="Opcional: sube fotografías de este testimonio y elige cuál es la 1 · Principal, la 2 · Secundaria y siguientes."
+                    items={extractOrderedUrls(rev)}
+                    onChange={(nextUrls) =>
+                      updateRev({
+                        images: nextUrls,
+                        image_url: nextUrls[0] || '',
+                      })
+                    }
+                    onError={setError}
+                  />
                 </div>
               );
             })}

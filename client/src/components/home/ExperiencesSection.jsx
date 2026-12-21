@@ -15,6 +15,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { formatCOP } from '../../utils/format.js';
+import { extractOrderedUrls } from '../admin/OrderedPhotoGalleryEditor.jsx';
 
 function buildServiceWhatsAppUrl(whatsappNumber, serviceName, lang) {
   const cleanPhone = String(whatsappNumber || '').replace(/[^\d]/g, '');
@@ -36,6 +37,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(null);
+  const [viewerPhotoIdx, setViewerPhotoIdx] = useState(0);
   const [viewerMuted, setViewerMuted] = useState(false);
   const [failedVideos, setFailedVideos] = useState({});
 
@@ -97,9 +99,16 @@ export default function ExperiencesSection({ onBookWithExperience }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [viewerIndex, items.length]);
 
+  useEffect(() => {
+    setViewerPhotoIdx(0);
+  }, [viewerIndex]);
+
   if (items.length === 0) return null;
 
   const activeModalItem = viewerIndex !== null ? items[viewerIndex] : null;
+  const activeModalPhotos = activeModalItem
+    ? extractOrderedUrls(activeModalItem, '/images/ecolodge/wellness-spa.jpg')
+    : [];
 
   return (
     <section id="experiencias" className="bg-cream-50 py-20 lg:py-28">
@@ -148,7 +157,8 @@ export default function ExperiencesSection({ onBookWithExperience }) {
         >
           {items.map((exp, idx) => {
             const hasVideo = Boolean(exp.video_url && !failedVideos[exp.id || idx]);
-            const posterUrl = exp.image_url || '/images/ecolodge/wellness-spa.jpg';
+            const expPhotos = extractOrderedUrls(exp, '/images/ecolodge/wellness-spa.jpg');
+            const posterUrl = expPhotos[0];
             const isComingSoon = Boolean(exp.coming_soon);
             const serviceName = pick(exp, 'name');
 
@@ -322,7 +332,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                 <video
                   key={activeModalItem.video_url}
                   src={activeModalItem.video_url}
-                  poster={activeModalItem.image_url || '/images/ecolodge/wellness-spa.jpg'}
+                  poster={activeModalPhotos[0]}
                   autoPlay
                   muted={viewerMuted}
                   loop
@@ -331,7 +341,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                 />
               ) : (
                 <img
-                  src={activeModalItem.image_url || '/images/ecolodge/wellness-spa.jpg'}
+                  src={activeModalPhotos[viewerPhotoIdx % activeModalPhotos.length]}
                   alt={pick(activeModalItem, 'name')}
                   className="h-full w-full object-cover"
                 />
@@ -422,6 +432,24 @@ export default function ExperiencesSection({ onBookWithExperience }) {
 
             {/* Bottom Caption & Action */}
             <div className="relative z-10 p-5 text-white">
+              {(!activeModalItem.video_url || failedVideos[activeModalItem.id || viewerIndex]) &&
+                activeModalPhotos.length > 1 && (
+                  <div className="mb-3 flex items-center justify-center gap-1.5">
+                    {activeModalPhotos.map((_, pIdx) => (
+                      <button
+                        key={pIdx}
+                        type="button"
+                        onClick={() => setViewerPhotoIdx(pIdx)}
+                        aria-label={`Foto ${pIdx + 1}`}
+                        className={`h-2 rounded-full transition-all ${
+                          pIdx === viewerPhotoIdx % activeModalPhotos.length
+                            ? 'w-6 bg-gold-400'
+                            : 'w-2 bg-white/45 hover:bg-white/80'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
               <h3 className="font-serif text-2xl font-semibold leading-tight">
                 {pick(activeModalItem, 'name')}
               </h3>

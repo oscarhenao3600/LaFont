@@ -1,28 +1,71 @@
-import React from 'react';
-import { Utensils, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { Utensils, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
+import { extractOrderedUrls } from '../admin/OrderedPhotoGalleryEditor.jsx';
 
 export default function GastronomySection() {
   const { pick } = useLanguage();
   const { sections } = useSite();
   const gastro = sections.gastronomy || {};
   const items = gastro.items || [];
+  const photos = extractOrderedUrls(gastro, '/images/ecolodge/gastronomy-dining.jpg');
+  const [activeIdx, setActiveIdx] = useState(0);
+  const currentIdx = activeIdx % photos.length;
 
   return (
     <section id="gastronomia" className="bg-sage-950 py-20 text-cream-100 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* Photography */}
-          <div className="order-2 lg:order-1 lg:col-span-6">
+          {/* Photography (#1 Principal, #2 Secundaria, #3...) */}
+          <div className="order-2 min-w-0 lg:order-1 lg:col-span-6">
             <div className="relative overflow-hidden rounded-[2rem] border border-white/10 shadow-luxury">
               <img
-                src={gastro.image_url || '/images/ecolodge/gastronomy-dining.jpg'}
+                src={photos[currentIdx]}
                 alt={pick(gastro, 'title') || 'Gastronomía La Font'}
                 loading="lazy"
                 className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-105"
               />
+              {photos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIdx((currentIdx - 1 + photos.length) % photos.length)}
+                    aria-label="Foto anterior"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIdx((currentIdx + 1) % photos.length)}
+                    aria-label="Siguiente foto"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </>
+              )}
             </div>
+
+            {photos.length > 1 && (
+              <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
+                {photos.map((imgUrl, i) => (
+                  <button
+                    key={`${imgUrl}-${i}`}
+                    type="button"
+                    onClick={() => setActiveIdx(i)}
+                    className={`h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                      i === currentIdx
+                        ? 'border-gold-400 shadow-sm'
+                        : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Culinary Narrative & Highlights */}

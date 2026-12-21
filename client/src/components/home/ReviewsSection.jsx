@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
+import { extractOrderedUrls } from '../admin/OrderedPhotoGalleryEditor.jsx';
 
 export default function ReviewsSection() {
   const { lang, t, pick } = useLanguage();
@@ -23,6 +24,7 @@ export default function ReviewsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(null);
+  const [viewerPhotoIdx, setViewerPhotoIdx] = useState(0);
   const [viewerMuted, setViewerMuted] = useState(false);
   const [failedVideos, setFailedVideos] = useState({});
 
@@ -83,9 +85,14 @@ export default function ReviewsSection() {
     return () => window.removeEventListener('keydown', onKey);
   }, [viewerIndex, items.length]);
 
+  useEffect(() => {
+    setViewerPhotoIdx(0);
+  }, [viewerIndex]);
+
   if (items.length === 0) return null;
 
   const activeModalRev = viewerIndex !== null ? items[viewerIndex] : null;
+  const activeModalPhotos = activeModalRev ? extractOrderedUrls(activeModalRev) : [];
 
   return (
     <section id="testimonios" className="bg-cream-50 py-20 lg:py-28">
@@ -152,7 +159,9 @@ export default function ReviewsSection() {
         >
           {items.map((rev, idx) => {
             const hasVideo = Boolean(rev.video_url && !failedVideos[rev.id || idx]);
-            const hasImage = Boolean(rev.image_url);
+            const revPhotos = extractOrderedUrls(rev);
+            const primaryPhoto = revPhotos[0] || '';
+            const hasImage = Boolean(primaryPhoto);
             const hasMedia = hasVideo || hasImage;
             const quoteText = pick(rev, 'text');
             const score = Number(rev.rating || 10).toFixed(1);
@@ -175,7 +184,7 @@ export default function ReviewsSection() {
                     {hasVideo ? (
                       <video
                         src={rev.video_url}
-                        poster={rev.image_url || undefined}
+                        poster={primaryPhoto || undefined}
                         autoPlay
                         muted
                         loop
@@ -186,7 +195,7 @@ export default function ReviewsSection() {
                       />
                     ) : (
                       <img
-                        src={rev.image_url}
+                        src={primaryPhoto}
                         alt={rev.author || 'Testimonio La Font'}
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -304,16 +313,16 @@ export default function ReviewsSection() {
                 <video
                   key={activeModalRev.video_url}
                   src={activeModalRev.video_url}
-                  poster={activeModalRev.image_url || undefined}
+                  poster={activeModalPhotos[0] || undefined}
                   autoPlay
                   muted={viewerMuted}
                   loop
                   playsInline
                   className="h-full w-full object-cover"
                 />
-              ) : activeModalRev.image_url ? (
+              ) : activeModalPhotos.length > 0 ? (
                 <img
-                  src={activeModalRev.image_url}
+                  src={activeModalPhotos[viewerPhotoIdx % activeModalPhotos.length]}
                   alt={activeModalRev.author || 'Testimonio'}
                   className="h-full w-full object-cover"
                 />
@@ -398,6 +407,24 @@ export default function ReviewsSection() {
 
             {/* Bottom Testimonial Text & Guest Info */}
             <div className="relative z-10 p-6 text-white">
+              {(!activeModalRev.video_url || failedVideos[activeModalRev.id || viewerIndex]) &&
+                activeModalPhotos.length > 1 && (
+                  <div className="mb-3 flex items-center justify-center gap-1.5">
+                    {activeModalPhotos.map((_, pIdx) => (
+                      <button
+                        key={pIdx}
+                        type="button"
+                        onClick={() => setViewerPhotoIdx(pIdx)}
+                        aria-label={`Foto ${pIdx + 1}`}
+                        className={`h-2 rounded-full transition-all ${
+                          pIdx === viewerPhotoIdx % activeModalPhotos.length
+                            ? 'w-6 bg-gold-400'
+                            : 'w-2 bg-white/45 hover:bg-white/80'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
               {pick(activeModalRev, 'text') && (
                 <p className="text-sm leading-relaxed text-cream-100/95 italic">
                   “{pick(activeModalRev, 'text')}”

@@ -646,6 +646,11 @@ function deepSanitizeCms(val) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       if (k.endsWith('_url') || k === 'url') {
         out[k] = sanitizeUrl(v);
+      } else if (k === 'images' && Array.isArray(v)) {
+        out[k] = v
+          .slice(0, 40)
+          .map((item) => (typeof item === 'string' ? sanitizeUrl(item) : deepSanitizeCms(item)))
+          .filter((item) => (typeof item === 'string' ? Boolean(item) : Boolean(item && item.url)));
       } else {
         out[k] = deepSanitizeCms(v);
       }
