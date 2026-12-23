@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
-import { formatCOP } from '../../utils/format.js';
+import { formatCOP, resolveMediaUrl } from '../../utils/format.js';
 import { extractOrderedUrls } from '../admin/OrderedPhotoGalleryEditor.jsx';
 
 function buildServiceWhatsAppUrl(whatsappNumber, serviceName, lang) {
@@ -156,7 +156,8 @@ export default function ExperiencesSection({ onBookWithExperience }) {
           className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-1 sm:mt-12 sm:gap-6"
         >
           {items.map((exp, idx) => {
-            const hasVideo = Boolean(exp.video_url && !failedVideos[exp.id || idx]);
+            const expVideoUrl = resolveMediaUrl(exp.video_url);
+            const hasVideo = Boolean(expVideoUrl && !failedVideos[exp.id || idx]);
             const expPhotos = extractOrderedUrls(exp, '/images/ecolodge/wellness-spa.jpg');
             const posterUrl = expPhotos[0];
             const isComingSoon = Boolean(exp.coming_soon);
@@ -179,7 +180,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                 >
                   {hasVideo ? (
                     <video
-                      src={exp.video_url}
+                      src={expVideoUrl}
                       poster={posterUrl}
                       autoPlay
                       muted
@@ -327,11 +328,11 @@ export default function ExperiencesSection({ onBookWithExperience }) {
           >
             {/* Media Layer */}
             <div className="absolute inset-0">
-              {activeModalItem.video_url &&
+              {resolveMediaUrl(activeModalItem.video_url) &&
               !failedVideos[activeModalItem.id || viewerIndex] ? (
                 <video
-                  key={activeModalItem.video_url}
-                  src={activeModalItem.video_url}
+                  key={resolveMediaUrl(activeModalItem.video_url)}
+                  src={resolveMediaUrl(activeModalItem.video_url)}
                   poster={activeModalPhotos[0]}
                   autoPlay
                   muted={viewerMuted}

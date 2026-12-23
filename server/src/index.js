@@ -34,8 +34,8 @@ async function bootstrap() {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-          mediaSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:', ...(!env.isProd ? ['http:'] : [])],
+          mediaSrc: ["'self'", 'data:', 'blob:', 'https:', ...(!env.isProd ? ['http:'] : [])],
           frameSrc: ["'self'", 'https://www.openstreetmap.org', 'https://maps.google.com', 'https://www.google.com'],
           connectSrc: ["'self'", ...env.clientUrls],
           objectSrc: ["'none'"],
@@ -67,16 +67,31 @@ async function bootstrap() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
-  // Static uploaded images served with safe headers (nosniff, no script execution)
-  app.use(
-    '/uploads',
-    (_req, res, next) => {
+  // Static uploaded images & short videos served on BOTH /uploads and /api/uploads
+  // (/api/uploads guarantees reverse proxies that only forward /api/* to Node always serve uploaded media,
+  //  with byte-range streaming support and cross-browser MIME compatibility)
+  const uploadsStaticMiddleware = express.static(env.uploadsDir, {
+    dotfiles: 'deny',
+    index: false,
+    acceptRanges: true,
+    fallthrough: true,
+    setHeaders: (res, filePath) => {
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Cache-Control', 'public, max-age=604800');
-      next();
+      const lower = filePath.toLowerCase();
+      if (lower.endsWith('.mp4') || lower.endsWith('.m4v') || lower.endsWith('.mov')) {
+        res.setHeader('Content-Type', 'video/mp4');
+      } else if (lower.endsWith('.webm')) {
+        res.setHeader('Content-Type', 'video/webm');
+      }
     },
-    express.static(env.uploadsDir, { dotfiles: 'deny', index: false })
-  );
+  });
+
+  app.use(['/uploads', '/api/uploads'], uploadsStaticMiddleware, (_req, res) => {
+    res.status(404).json({ error: 'Archivo multimedia no encontrado.' });
+  });
 
   // Healthcheck
   app.get('/api/health', (_req, res) => {

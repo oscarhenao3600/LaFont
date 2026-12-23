@@ -13,15 +13,55 @@ export function sanitizeText(value, maxLen = 2000) {
     .slice(0, maxLen);
 }
 
+export function normalizeMediaUrl(value) {
+  if (typeof value !== 'string') return '';
+  let trimmed = value.trim();
+  if (!trimmed) return '';
+
+  // Strip accidental "public/" prefix common in Vite/React manual paths
+  trimmed = trimmed.replace(/^\/?public\//i, '/');
+
+  // Add leading slash for known local asset folders if omitted
+  if (/^(images|videos)\//i.test(trimmed)) {
+    trimmed = `/${trimmed}`;
+  }
+
+  // Route uploaded files through /api/uploads/ so reverse proxies forwarding /api/* always reach Node
+  if (trimmed.startsWith('uploads/')) {
+    trimmed = `/api/${trimmed}`;
+  } else if (trimmed.startsWith('/uploads/')) {
+    trimmed = `/api${trimmed}`;
+  }
+
+  // Prepend https:// if user pasted a bare www. domain URL
+  if (/^www\.[^\s<>"]+$/i.test(trimmed)) {
+    trimmed = `https://${trimmed}`;
+  }
+
+  // Encode spaces in external http(s) URLs so valid CDN links with spaces are not silently dropped
+  if (/^https?:\/\//i.test(trimmed)) {
+    trimmed = trimmed.replace(/ /g, '%20');
+  }
+
+  return trimmed;
+}
+
 export function sanitizeUrl(value, maxLen = 1000) {
   if (typeof value !== 'string') return '';
-  const trimmed = value.trim().slice(0, maxLen);
+  const trimmed = normalizeMediaUrl(value).slice(0, maxLen);
   if (!trimmed) return '';
-  // Allow relative local paths (/images/..., /videos/..., /uploads/...) or http(s) URLs only
+
+  // Reject path traversal or backslashes on local paths
+  if (trimmed.startsWith('/') && (trimmed.includes('..') || trimmed.includes('\\'))) {
+    return '';
+  }
+
+  // Allow relative local paths (/images/..., /videos/..., /uploads/..., /api/uploads/...) or http(s) URLs only
   if (
     trimmed.startsWith('/images/') ||
     trimmed.startsWith('/videos/') ||
     trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('/api/uploads/') ||
     /^https?:\/\/[^\s<>"]+$/i.test(trimmed)
   ) {
     return trimmed;

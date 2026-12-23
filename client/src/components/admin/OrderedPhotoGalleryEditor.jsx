@@ -9,6 +9,7 @@ import {
   ImagePlus,
 } from 'lucide-react';
 import { api } from '../../services/api.js';
+import { resolveMediaUrl } from '../../utils/format.js';
 
 export function getPhotoRankLabel(index) {
   if (index === 0) return '1 · Principal';
@@ -18,13 +19,17 @@ export function getPhotoRankLabel(index) {
 
 export function extractOrderedUrls(sectionOrItem, fallbackUrl = '') {
   const fromArray = Array.isArray(sectionOrItem?.images)
-    ? sectionOrItem.images.filter((u) => typeof u === 'string' && u.trim())
+    ? sectionOrItem.images
+        .filter((u) => typeof u === 'string' && u.trim())
+        .map((u) => resolveMediaUrl(u))
+        .filter(Boolean)
     : [];
   if (fromArray.length > 0) return fromArray;
   if (typeof sectionOrItem?.image_url === 'string' && sectionOrItem.image_url.trim()) {
-    return [sectionOrItem.image_url.trim()];
+    const resolved = resolveMediaUrl(sectionOrItem.image_url);
+    if (resolved) return [resolved];
   }
-  return fallbackUrl ? [fallbackUrl] : [];
+  return fallbackUrl ? [resolveMediaUrl(fallbackUrl)] : [];
 }
 
 /**
@@ -47,7 +52,8 @@ export default function OrderedPhotoGalleryEditor({
 
   const normalized = Array.isArray(items) ? items : [];
 
-  const getUrl = (entry) => (mode === 'objects' ? entry?.url || '' : String(entry || ''));
+  const getUrl = (entry) =>
+    resolveMediaUrl(mode === 'objects' ? entry?.url || '' : String(entry || ''));
 
   const moveToPosition = (fromIdx, toIdx) => {
     if (

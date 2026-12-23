@@ -1,3 +1,15 @@
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+const CHUNK_UPLOAD_BYTES = 750 * 1024; // 750 KB chunks bypass strict 1 MB reverse-proxy body limits
+
+function generateUploadId() {
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 18)}`.padEnd(32, '0');
+}
+
 /**
  * Secure API client with automatic CSRF protection header (X-Requested-With)
  * and HttpOnly cookie credentials inclusion.
@@ -11,7 +23,9 @@ async function request(path, { method = 'GET', body, isFormData = false } = {}) 
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(path, {
+  const targetUrl = API_BASE && path.startsWith('/') ? `${API_BASE}${path}` : path;
+
+  const res = await fetch(targetUrl, {
     method,
     credentials: 'include',
     headers,
@@ -23,7 +37,12 @@ async function request(path, { method = 'GET', body, isFormData = false } = {}) 
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    data = { error: 'Respuesta inesperada del servidor.' };
+    data = {
+      error:
+        res.status === 413
+          ? 'El servidor web rechazó el tamaño del archivo (HTTP 413).'
+          : 'Respuesta inesperada del servidor.',
+    };
   }
 
   if (!res.ok) {
@@ -70,10 +89,48 @@ export const api = {
     fd.append('image', file);
     return request('/api/admin/upload', { method: 'POST', body: fd, isFormData: true });
   },
-  uploadMedia: (file) => {
-    const fd = new FormData();
-    fd.append('media', file);
-    return request('/api/admin/upload-media', { method: 'POST', body: fd, isFormData: true });
+  uploadMedia: async (file, { onProgress } = {}) => {
+    if (file.size <= CHUNK_UPLOAD_BYTES) {
+      const fd = new FormData();
+      fd.append('media', file);
+      const result = await request('/api/admin/upload-media', {
+        method: 'POST',
+        body: fd,
+        isFormData: true,
+      });
+      if (onProgress) onProgress(100);
+      return result;
+    }
+
+    const uploadId = generateUploadId();
+    const totalChunks = Math.ceil(file.size / CHUNK_UPLOAD_BYTES);
+    let finalResult = null;
+
+    for (let idx = 0; idx < totalChunks; idx += 1) {
+      const start = idx * CHUNK_UPLOAD_BYTES;
+      const end = Math.min(file.size, start + CHUNK_UPLOAD_BYTES);
+      const slice = file.slice(start, end);
+
+      const fd = new FormData();
+      fd.append('uploadId', uploadId);
+      fd.append('chunkIndex', String(idx));
+      fd.append('totalChunks', String(totalChunks));
+      fd.append('mimeType', file.type || 'application/octet-stream');
+      fd.append('fileName', file.name || 'video.mp4');
+      fd.append('chunk', slice, file.name || 'chunk.bin');
+
+      finalResult = await request('/api/admin/upload-media/chunk', {
+        method: 'POST',
+        body: fd,
+        isFormData: true,
+      });
+
+      if (onProgress) {
+        onProgress(Math.round(((idx + 1) / totalChunks) * 100));
+      }
+    }
+
+    return finalResult;
   },
   getAdminCabins: () => request('/api/admin/cabins'),
   createCabin: (payload) => request('/api/admin/cabins', { method: 'POST', body: payload }),

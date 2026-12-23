@@ -223,7 +223,7 @@ export function seedInitialData({ queryOne, execute }) {
         subtitle_en:
           'A boutique ecolodge crafted to disconnect among coffee-mountain sunsets, organic architecture, and bespoke hospitality.',
         image_url: '/images/ecolodge/hero-ecolodge.jpg',
-        video_url: '',
+        video_url: '/videos/hero-demo.mp4',
         video_mobile_url: '',
         video_overlay: 'medium',
         show_editorial_text: true,

@@ -268,6 +268,44 @@ export async function initDatabase() {
     );
   }
 
+  // One-time non-destructive migration: activate built-in /videos/hero-demo.mp4 when hero has no valid video yet
+  const heroDemoFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v3_hero_demo_video',
+  ]);
+  if (!heroDemoFlag) {
+    const heroRow = queryOne('SELECT content_json FROM cms_sections WHERE section_key = ?', [
+      'hero',
+    ]);
+    if (heroRow?.content_json) {
+      try {
+        const heroData = JSON.parse(heroRow.content_json);
+        const currentVideo = String(heroData.video_url || '').trim();
+        let missingLocalUpload = false;
+        if (currentVideo.startsWith('/uploads/') || currentVideo.startsWith('/api/uploads/')) {
+          const fname = path.basename(currentVideo);
+          missingLocalUpload = !fs.existsSync(path.join(env.uploadsDir, fname));
+        }
+        if (!currentVideo || missingLocalUpload) {
+          heroData.video_url = '/videos/hero-demo.mp4';
+          if (heroData.video_overlay === undefined) heroData.video_overlay = 'medium';
+          if (heroData.show_editorial_text === undefined) heroData.show_editorial_text = true;
+          execute(
+            `UPDATE cms_sections SET content_json = ?, updated_at = datetime('now') WHERE section_key = 'hero'`,
+            [JSON.stringify(heroData)],
+            false
+          );
+        }
+      } catch {
+        // ignore malformed custom JSON
+      }
+    }
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v3_hero_demo_video', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

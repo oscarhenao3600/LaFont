@@ -1,18 +1,25 @@
 import express from 'express';
 import fs from 'fs';
+import path from 'path';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import { queryAll, queryOne, execute, logAudit } from '../config/database.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { getClientIp } from '../middleware/security.js';
 import {
   uploadImageMiddleware,
   uploadMediaMiddleware,
+  uploadChunkMiddleware,
   verifyImageMagicBytes,
   verifyMediaFile,
+  inferMediaMime,
+  generateSafeMediaFilename,
+  MAX_VIDEO_BYTES,
 } from '../middleware/upload.js';
 import {
   sanitizeText,
   sanitizeUrl,
+  normalizeMediaUrl,
   slugify,
   isValidIsoDate,
   enumerateNights,
@@ -83,7 +90,9 @@ function formatCabin(row) {
     view_es: row.view_es,
     view_en: row.view_en,
     amenities: JSON.parse(row.amenities_json || '[]'),
-    images: JSON.parse(row.images_json || '[]'),
+    images: JSON.parse(row.images_json || '[]').map((u) =>
+      typeof u === 'string' ? normalizeMediaUrl(u) : u
+    ),
     featured: Boolean(row.featured),
     is_active: Boolean(row.is_active),
     sort_order: row.sort_order,
@@ -145,7 +154,7 @@ router.post('/upload', uploadImageMiddleware.single('image'), (req, res) => {
     return res.status(400).json({ error: 'El archivo no corresponde a una imagen válida (JPG, PNG o WebP).' });
   }
 
-  const url = `/uploads/${req.file.filename}`;
+  const url = `/api/uploads/${req.file.filename}`;
   logAudit(req.user.email, 'UPLOAD_IMAGE', url, getClientIp(req));
   return res.status(201).json({ url, filename: req.file.filename, mediaType: 'image' });
 });
@@ -158,7 +167,12 @@ router.post('/upload-media', uploadMediaMiddleware.single('media'), (req, res) =
     return res.status(400).json({ error: 'No se recibió ningún archivo multimedia.' });
   }
 
-  const check = verifyMediaFile(req.file.path, req.file.mimetype, req.file.size);
+  const check = verifyMediaFile(
+    req.file.path,
+    req.file.mimetype,
+    req.file.size,
+    req.file.originalname
+  );
   if (!check.valid) {
     try {
       fs.unlinkSync(req.file.path);
@@ -168,7 +182,7 @@ router.post('/upload-media', uploadMediaMiddleware.single('media'), (req, res) =
     return res.status(400).json({ error: check.error });
   }
 
-  const url = `/uploads/${req.file.filename}`;
+  const url = `/api/uploads/${req.file.filename}`;
   logAudit(
     req.user.email,
     check.mediaType === 'video' ? 'UPLOAD_VIDEO' : 'UPLOAD_IMAGE',
@@ -178,6 +192,116 @@ router.post('/upload-media', uploadMediaMiddleware.single('media'), (req, res) =
   return res.status(201).json({
     url,
     filename: req.file.filename,
+    mediaType: check.mediaType,
+  });
+});
+
+/**
+ * Chunked Media Upload (< 1 MB per request) so reverse proxies (Nginx / Hostinger / Cloudflare)
+ * with strict default client_max_body_size never fail with HTTP 413 on 5-60 MB Hero/Reel videos.
+ */
+function pruneStaleChunks(chunksDir) {
+  try {
+    const cutoff = Date.now() - 60 * 60 * 1000; // 1 hour
+    for (const entry of fs.readdirSync(chunksDir)) {
+      if (!entry.endsWith('.part')) continue;
+      const full = path.join(chunksDir, entry);
+      const stat = fs.statSync(full);
+      if (stat.mtimeMs < cutoff) {
+        fs.unlinkSync(full);
+      }
+    }
+  } catch {
+    // non-blocking cleanup
+  }
+}
+
+router.post('/upload-media/chunk', uploadChunkMiddleware.single('chunk'), (req, res) => {
+  const uploadId = String(req.body?.uploadId || '').trim();
+  const chunkIndex = Number(req.body?.chunkIndex);
+  const totalChunks = Number(req.body?.totalChunks);
+  const rawMimeType = String(req.body?.mimeType || '');
+  const fileName = String(req.body?.fileName || '');
+
+  if (!/^[a-f0-9]{16,64}$/.test(uploadId)) {
+    return res.status(400).json({ error: 'Identificador de subida inválido.' });
+  }
+  if (
+    !Number.isInteger(chunkIndex) ||
+    !Number.isInteger(totalChunks) ||
+    totalChunks < 1 ||
+    totalChunks > 120 ||
+    chunkIndex < 0 ||
+    chunkIndex >= totalChunks
+  ) {
+    return res.status(400).json({ error: 'Parámetros de fragmento inválidos.' });
+  }
+  if (!req.file || !req.file.buffer || req.file.buffer.length === 0) {
+    return res.status(400).json({ error: 'No se recibió el fragmento del archivo.' });
+  }
+
+  const effectiveMime = inferMediaMime(rawMimeType, fileName);
+  if (!effectiveMime) {
+    return res.status(400).json({
+      error:
+        'Formato no permitido. Usa imágenes (JPG, PNG, WebP) o videos cortos (MP4, WebM, MOV).',
+    });
+  }
+
+  const chunksDir = path.join(env.uploadsDir, '.chunks');
+  fs.mkdirSync(chunksDir, { recursive: true });
+  const partPath = path.join(chunksDir, `${uploadId}.part`);
+
+  if (chunkIndex === 0) {
+    pruneStaleChunks(chunksDir);
+    fs.writeFileSync(partPath, req.file.buffer);
+  } else {
+    if (!fs.existsSync(partPath)) {
+      return res.status(400).json({ error: 'Sesión de subida no encontrada o expirada. Intenta nuevamente.' });
+    }
+    const currentSize = fs.statSync(partPath).size;
+    if (currentSize + req.file.buffer.length > MAX_VIDEO_BYTES) {
+      try {
+        fs.unlinkSync(partPath);
+      } catch {
+        // ignore
+      }
+      return res.status(400).json({ error: 'El archivo supera el tamaño máximo permitido (60 MB).' });
+    }
+    fs.appendFileSync(partPath, req.file.buffer);
+  }
+
+  if (chunkIndex < totalChunks - 1) {
+    return res.status(200).json({ ok: true, chunkIndex, totalChunks });
+  }
+
+  // Final chunk arrived: verify total size + real magic bytes before publishing
+  const finalSize = fs.statSync(partPath).size;
+  const check = verifyMediaFile(partPath, effectiveMime, finalSize, fileName);
+  if (!check.valid) {
+    try {
+      fs.unlinkSync(partPath);
+    } catch {
+      // ignore
+    }
+    return res.status(400).json({ error: check.error });
+  }
+
+  const finalFilename = generateSafeMediaFilename(check.mime || effectiveMime);
+  const finalPath = path.join(env.uploadsDir, finalFilename);
+  fs.renameSync(partPath, finalPath);
+
+  const url = `/api/uploads/${finalFilename}`;
+  logAudit(
+    req.user.email,
+    check.mediaType === 'video' ? 'UPLOAD_VIDEO' : 'UPLOAD_IMAGE',
+    url,
+    getClientIp(req)
+  );
+
+  return res.status(201).json({
+    url,
+    filename: finalFilename,
     mediaType: check.mediaType,
   });
 });
@@ -619,10 +743,32 @@ router.delete('/reservations/:id', async (req, res) => {
 /**
  * CMS Sections Editor
  */
+function deepNormalizeCmsUrls(val) {
+  if (Array.isArray(val)) return val.map(deepNormalizeCmsUrls);
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if ((k.endsWith('_url') || k === 'url') && typeof v === 'string') {
+        out[k] = normalizeMediaUrl(v);
+      } else if (k === 'images' && Array.isArray(v)) {
+        out[k] = v.map((item) =>
+          typeof item === 'string' ? normalizeMediaUrl(item) : deepNormalizeCmsUrls(item)
+        );
+      } else {
+        out[k] = deepNormalizeCmsUrls(v);
+      }
+    }
+    return out;
+  }
+  return val;
+}
+
 router.get('/sections', (_req, res) => {
   const rows = queryAll('SELECT section_key, content_json, updated_at FROM cms_sections');
   const sections = {};
-  for (const r of rows) sections[r.section_key] = JSON.parse(r.content_json || '{}');
+  for (const r of rows) {
+    sections[r.section_key] = deepNormalizeCmsUrls(JSON.parse(r.content_json || '{}'));
+  }
   return res.json({ sections });
 });
 

@@ -4,6 +4,7 @@ import { queryAll, queryOne, execute } from '../config/database.js';
 import { bookingLimiter } from '../middleware/security.js';
 import {
   sanitizeText,
+  normalizeMediaUrl,
   isValidIsoDate,
   enumerateNights,
   generateReservationCode,
@@ -12,6 +13,26 @@ import { getGoogleCalendarBlocks } from '../services/googleCalendar.js';
 import { calculateStayPricing } from '../utils/pricing.js';
 
 const router = express.Router();
+
+function deepNormalizeCmsUrls(val) {
+  if (Array.isArray(val)) return val.map(deepNormalizeCmsUrls);
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if ((k.endsWith('_url') || k === 'url') && typeof v === 'string') {
+        out[k] = normalizeMediaUrl(v);
+      } else if (k === 'images' && Array.isArray(v)) {
+        out[k] = v.map((item) =>
+          typeof item === 'string' ? normalizeMediaUrl(item) : deepNormalizeCmsUrls(item)
+        );
+      } else {
+        out[k] = deepNormalizeCmsUrls(v);
+      }
+    }
+    return out;
+  }
+  return val;
+}
 
 function formatCabin(row) {
   return {
@@ -32,7 +53,9 @@ function formatCabin(row) {
     view_es: row.view_es,
     view_en: row.view_en,
     amenities: JSON.parse(row.amenities_json || '[]'),
-    images: JSON.parse(row.images_json || '[]'),
+    images: JSON.parse(row.images_json || '[]').map((u) =>
+      typeof u === 'string' ? normalizeMediaUrl(u) : u
+    ),
     featured: Boolean(row.featured),
     is_active: Boolean(row.is_active),
     sort_order: row.sort_order,
@@ -51,7 +74,7 @@ router.get('/bootstrap', (_req, res) => {
   const sections = {};
   for (const s of sectionRows) {
     try {
-      sections[s.section_key] = JSON.parse(s.content_json);
+      sections[s.section_key] = deepNormalizeCmsUrls(JSON.parse(s.content_json));
     } catch {
       sections[s.section_key] = {};
     }

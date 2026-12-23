@@ -13,9 +13,12 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useSite } from '../../context/SiteContext.jsx';
+import { resolveMediaUrl } from '../../utils/format.js';
 import OrderedPhotoGalleryEditor, {
   extractOrderedUrls,
 } from '../../components/admin/OrderedPhotoGalleryEditor.jsx';
+
+const HERO_DEMO_VIDEO_URL = '/videos/hero-demo.mp4';
 
 const TABS = [
   { key: 'hero', label: 'Hero & Video Inicio' },
@@ -33,6 +36,9 @@ export default function AdminContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [heroVideoPreviewError, setHeroVideoPreviewError] = useState(false);
+  const [mobileVideoPreviewError, setMobileVideoPreviewError] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -46,26 +52,53 @@ export default function AdminContent() {
   const current = sections[activeTab] || {};
 
   const updateField = (field, value) => {
+    if (field === 'video_url') setHeroVideoPreviewError(false);
+    if (field === 'video_mobile_url') setMobileVideoPreviewError(false);
     setSections((prev) => ({
       ...prev,
       [activeTab]: { ...prev[activeTab], [field]: value },
     }));
   };
 
+  const persistHeroPatch = async (patch, successMsg) => {
+    const nextHero = { ...(sections.hero || {}), ...patch };
+    setSections((prev) => ({ ...prev, hero: nextHero }));
+    setSaving(true);
+    setError('');
+    try {
+      const saved = await api.updateSection('hero', nextHero);
+      if (saved?.section) {
+        setSections((prev) => ({ ...prev, hero: saved.section }));
+      }
+      await refreshSiteData();
+      if (successMsg) setMessage(successMsg);
+    } catch (err) {
+      setError(err.message || 'No se pudo publicar el video automáticamente.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleUploadMedia = async (e, keyId, onUploaded, mode = 'any') => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingKey(keyId);
+    setUploadProgress(0);
     setError('');
     setMessage('');
     try {
       const res =
-        mode === 'image' ? await api.uploadImage(file) : await api.uploadMedia(file);
-      onUploaded(res.url, res.mediaType || 'image');
+        mode === 'image'
+          ? await api.uploadImage(file)
+          : await api.uploadMedia(file, {
+              onProgress: (pct) => setUploadProgress(pct),
+            });
+      await onUploaded(res.url, res.mediaType || 'image');
     } catch (err) {
       setError(err.message || 'No se pudo subir el archivo.');
     } finally {
       setUploadingKey('');
+      setUploadProgress(0);
       e.target.value = '';
     }
   };
@@ -84,8 +117,20 @@ export default function AdminContent() {
     setError('');
     setMessage('');
     try {
-      await api.updateSection(activeTab, current);
-      refreshSiteData();
+      const hadHeroVideoInput =
+        activeTab === 'hero' && Boolean(String(current.video_url || '').trim());
+      const saved = await api.updateSection(activeTab, current);
+      if (saved?.section) {
+        setSections((prev) => ({ ...prev, [activeTab]: saved.section }));
+        if (hadHeroVideoInput && !saved.section.video_url) {
+          setError(
+            'La URL del video ingresada no es válida. Sube un archivo MP4/WebM o usa una ruta directa (/videos/..., /api/uploads/... o https://...).'
+          );
+          await refreshSiteData();
+          return;
+        }
+      }
+      await refreshSiteData();
       setMessage(
         `Sección "${TABS.find((t) => t.key === activeTab)?.label}" guardada y publicada en vivo.`
       );
@@ -275,40 +320,69 @@ export default function AdminContent() {
                         Video Corto de Fondo (Principal / Horizontal)
                       </span>
                     </div>
-                    <label className="btn-luxury cursor-pointer px-4 py-2 text-xs">
-                      {uploadingKey === 'hero-video' ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="h-3.5 w-3.5" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {current.video_url !== HERO_DEMO_VIDEO_URL && (
+                        <button
+                          type="button"
+                          disabled={isBusy || saving}
+                          onClick={() => {
+                            setHeroVideoPreviewError(false);
+                            persistHeroPatch(
+                              { video_url: HERO_DEMO_VIDEO_URL },
+                              'Video de demostración activado y publicado en el inicio.'
+                            );
+                          }}
+                          className="btn-luxury-outline px-3 py-2 text-xs"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>Usar Video Demo</span>
+                        </button>
                       )}
-                      <span>
-                        {uploadingKey === 'hero-video' ? 'Subiendo...' : 'Subir Video MP4'}
-                      </span>
-                      <input
-                        type="file"
-                        accept="video/mp4,video/webm,video/quicktime"
-                        disabled={isBusy}
-                        onChange={(e) =>
-                          handleUploadMedia(
-                            e,
-                            'hero-video',
-                            (url) => updateField('video_url', url),
-                            'any'
-                          )
-                        }
-                        className="hidden"
-                      />
-                    </label>
+                      <label className="btn-luxury cursor-pointer px-4 py-2 text-xs">
+                        {uploadingKey === 'hero-video' ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {uploadingKey === 'hero-video'
+                            ? uploadProgress > 0
+                              ? `Subiendo ${uploadProgress}%...`
+                              : 'Subiendo...'
+                            : 'Subir Video MP4'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/x-m4v,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov"
+                          disabled={isBusy}
+                          onChange={(e) =>
+                            handleUploadMedia(
+                              e,
+                              'hero-video',
+                              async (url) => {
+                                setHeroVideoPreviewError(false);
+                                await persistHeroPatch(
+                                  { video_url: url },
+                                  'Video de fondo subido y publicado automáticamente en el inicio.'
+                                );
+                              },
+                              'any'
+                            )
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                   </div>
                   <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
                     Toma aérea o ambiental corta en bucle (ideal 10–25 seg, MP4/WebM/MOV hasta 60
-                    MB). Se reproduce automáticamente sin sonido al abrir la página.
+                    MB). Al subir un video se publica de inmediato sin sonido en la portada.
                   </p>
 
                   <div className="mt-3 min-w-0">
                     <input
                       type="text"
-                      placeholder="O pega URL directa del video (.mp4 / .webm)"
+                      placeholder="O pega URL directa del video (.mp4 / .webm) y pulsa Publicar Cambios"
                       value={current.video_url || ''}
                       onChange={(e) => updateField('video_url', e.target.value)}
                       className="input-luxury py-2 text-xs font-mono"
@@ -319,23 +393,40 @@ export default function AdminContent() {
                 {current.video_url ? (
                   <div className="relative mt-3 overflow-hidden rounded-xl border border-sage-200 bg-black">
                     <video
-                      key={current.video_url}
-                      src={current.video_url}
-                      poster={current.image_url || undefined}
+                      key={resolveMediaUrl(current.video_url)}
+                      src={resolveMediaUrl(current.video_url)}
+                      poster={extractOrderedUrls(current)[0] || undefined}
                       controls
                       muted
                       loop
                       playsInline
+                      preload="metadata"
+                      onLoadedData={() => setHeroVideoPreviewError(false)}
+                      onError={() => setHeroVideoPreviewError(true)}
                       className="aspect-video w-full object-cover"
                     />
                     <button
                       type="button"
-                      onClick={() => updateField('video_url', '')}
+                      disabled={saving || isBusy}
+                      onClick={() => {
+                        setHeroVideoPreviewError(false);
+                        persistHeroPatch(
+                          { video_url: '' },
+                          'Video principal retirado. Se mostrará la fotografía del Hero.'
+                        );
+                      }}
                       className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow hover:bg-rose-700"
                     >
                       <X className="h-3 w-3" />
                       <span>Quitar video</span>
                     </button>
+                    {heroVideoPreviewError && (
+                      <div className="bg-rose-950/95 px-3 py-2 text-[11px] text-rose-100">
+                        No se pudo reproducir esta URL de video. Sube un archivo MP4/WebM (H.264) o
+                        verifica que el enlace termine directamente en <code>.mp4</code> o{' '}
+                        <code>.webm</code>.
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="mt-3 flex items-center justify-center rounded-xl border border-dashed border-sage-300 py-8 text-xs text-ink-muted">
@@ -362,18 +453,26 @@ export default function AdminContent() {
                       )}
                       <span>
                         {uploadingKey === 'hero-video-mobile'
-                          ? 'Subiendo...'
+                          ? uploadProgress > 0
+                            ? `Subiendo ${uploadProgress}%...`
+                            : 'Subiendo...'
                           : 'Subir Video Móvil'}
                       </span>
                       <input
                         type="file"
-                        accept="video/mp4,video/webm,video/quicktime"
+                        accept="video/mp4,video/x-m4v,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov"
                         disabled={isBusy}
                         onChange={(e) =>
                           handleUploadMedia(
                             e,
                             'hero-video-mobile',
-                            (url) => updateField('video_mobile_url', url),
+                            async (url) => {
+                              setMobileVideoPreviewError(false);
+                              await persistHeroPatch(
+                                { video_mobile_url: url },
+                                'Video vertical para celulares subido y publicado en el inicio.'
+                              );
+                            },
                             'any'
                           )
                         }
@@ -400,22 +499,38 @@ export default function AdminContent() {
                 {current.video_mobile_url ? (
                   <div className="relative mt-3 overflow-hidden rounded-xl border border-sage-200 bg-black">
                     <video
-                      key={current.video_mobile_url}
-                      src={current.video_mobile_url}
+                      key={resolveMediaUrl(current.video_mobile_url)}
+                      src={resolveMediaUrl(current.video_mobile_url)}
                       controls
                       muted
                       loop
                       playsInline
+                      preload="metadata"
+                      onLoadedData={() => setMobileVideoPreviewError(false)}
+                      onError={() => setMobileVideoPreviewError(true)}
                       className="mx-auto max-h-52 w-auto object-contain"
                     />
                     <button
                       type="button"
-                      onClick={() => updateField('video_mobile_url', '')}
+                      disabled={saving || isBusy}
+                      onClick={() => {
+                        setMobileVideoPreviewError(false);
+                        persistHeroPatch(
+                          { video_mobile_url: '' },
+                          'Video móvil retirado. En celulares se usará el video principal.'
+                        );
+                      }}
                       className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow hover:bg-rose-700"
                     >
                       <X className="h-3 w-3" />
                       <span>Quitar</span>
                     </button>
+                    {mobileVideoPreviewError && (
+                      <div className="bg-rose-950/95 px-3 py-2 text-[11px] text-rose-100">
+                        No se pudo reproducir el video móvil. Verifica que sea un archivo MP4/WebM
+                        válido.
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="mt-3 flex items-center justify-center rounded-xl border border-dashed border-sage-300 py-8 text-xs text-ink-muted">
@@ -868,8 +983,8 @@ export default function AdminContent() {
                         {exp.video_url ? (
                           <>
                             <video
-                              key={exp.video_url}
-                              src={exp.video_url}
+                              key={resolveMediaUrl(exp.video_url)}
+                              src={resolveMediaUrl(exp.video_url)}
                               poster={extractOrderedUrls(exp)[0] || undefined}
                               controls
                               muted
@@ -1238,8 +1353,8 @@ export default function AdminContent() {
                         {rev.video_url ? (
                           <>
                             <video
-                              key={rev.video_url}
-                              src={rev.video_url}
+                              key={resolveMediaUrl(rev.video_url)}
+                              src={resolveMediaUrl(rev.video_url)}
                               poster={extractOrderedUrls(rev)[0] || undefined}
                               controls
                               muted

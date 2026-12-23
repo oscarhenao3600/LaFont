@@ -13,6 +13,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { extractOrderedUrls } from '../admin/OrderedPhotoGalleryEditor.jsx';
+import { resolveMediaUrl } from '../../utils/format.js';
 
 export default function ReviewsSection() {
   const { lang, t, pick } = useLanguage();
@@ -158,7 +159,8 @@ export default function ReviewsSection() {
           className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-1 sm:mt-12 sm:gap-6"
         >
           {items.map((rev, idx) => {
-            const hasVideo = Boolean(rev.video_url && !failedVideos[rev.id || idx]);
+            const revVideoUrl = resolveMediaUrl(rev.video_url);
+            const hasVideo = Boolean(revVideoUrl && !failedVideos[rev.id || idx]);
             const revPhotos = extractOrderedUrls(rev);
             const primaryPhoto = revPhotos[0] || '';
             const hasImage = Boolean(primaryPhoto);
@@ -183,7 +185,7 @@ export default function ReviewsSection() {
                   >
                     {hasVideo ? (
                       <video
-                        src={rev.video_url}
+                        src={revVideoUrl}
                         poster={primaryPhoto || undefined}
                         autoPlay
                         muted
@@ -309,10 +311,11 @@ export default function ReviewsSection() {
           >
             {/* Background Video or Photo (or ambient dark luxury card if navigated to a text-only item) */}
             <div className="absolute inset-0">
-              {activeModalRev.video_url && !failedVideos[activeModalRev.id || viewerIndex] ? (
+              {resolveMediaUrl(activeModalRev.video_url) &&
+              !failedVideos[activeModalRev.id || viewerIndex] ? (
                 <video
-                  key={activeModalRev.video_url}
-                  src={activeModalRev.video_url}
+                  key={resolveMediaUrl(activeModalRev.video_url)}
+                  src={resolveMediaUrl(activeModalRev.video_url)}
                   poster={activeModalPhotos[0] || undefined}
                   autoPlay
                   muted={viewerMuted}

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Users, Search, ArrowDown, Sparkles, RotateCcw, Pause, Play } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
-import { getTodayIso, addDaysIso } from '../../utils/format.js';
+import { getTodayIso, addDaysIso, resolveMediaUrl } from '../../utils/format.js';
 import { extractOrderedUrls } from '../admin/OrderedPhotoGalleryEditor.jsx';
 
 export default function HeroSection({ onSearchAvailability, activeSearch, onClearSearch }) {
@@ -23,6 +23,7 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
   );
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoPaused, setVideoPaused] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -38,17 +39,49 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
     return () => mq.removeListener(onChange);
   }, []);
 
+  const desktopVideoUrl = resolveMediaUrl(hero.video_url);
+  const mobileVideoUrl = resolveMediaUrl(hero.video_mobile_url);
+
   const activeVideoUrl =
-    isMobileViewport && hero.video_mobile_url
-      ? hero.video_mobile_url
-      : hero.video_url || hero.video_mobile_url || '';
+    isMobileViewport && mobileVideoUrl
+      ? mobileVideoUrl
+      : desktopVideoUrl || mobileVideoUrl || '';
 
   useEffect(() => {
     setVideoFailed(false);
     setVideoPaused(false);
+    setVideoReady(false);
   }, [activeVideoUrl]);
 
   const showVideo = Boolean(activeVideoUrl && !videoFailed);
+
+  // Enforce DOM muted/playsInline attributes directly on <video> and trigger playback
+  // (works around React muted attribute quirk across Safari, iOS, Chrome, and Firefox)
+  useEffect(() => {
+    if (!showVideo) return undefined;
+    const el = videoRef.current;
+    if (!el) return undefined;
+
+    el.defaultMuted = true;
+    el.muted = true;
+    el.playsInline = true;
+    el.setAttribute('muted', '');
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
+
+    if (el.readyState >= 2) {
+      setVideoReady(true);
+    }
+
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Autoplay restricted by OS Low Power / Data Saver mode; show Play toggle
+        setVideoPaused(true);
+      });
+    }
+    return undefined;
+  }, [activeVideoUrl, showVideo]);
   const heroPhotos = extractOrderedUrls(hero, '/images/ecolodge/hero-ecolodge.jpg');
   const posterImage = heroPhotos[0] || '/images/ecolodge/hero-ecolodge.jpg';
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
@@ -110,7 +143,15 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
     >
       {/* Full-bleed atmospheric background: Short Looping Video (when configured) or Luxury Zooming Photo */}
       <div className="absolute inset-0">
-        {showVideo ? (
+        <img
+          key={activeHeroImage}
+          src={activeHeroImage}
+          alt="La Font Ecolodge — Buenavista, Quindío"
+          className={`h-full w-full object-cover object-center ${
+            showVideo ? '' : 'animate-slow-zoom'
+          }`}
+        />
+        {showVideo && (
           <video
             key={activeVideoUrl}
             ref={videoRef}
@@ -120,16 +161,20 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
             muted
             loop
             playsInline
-            preload="metadata"
-            onError={() => setVideoFailed(true)}
-            className="h-full w-full object-cover object-center"
-          />
-        ) : (
-          <img
-            key={activeHeroImage}
-            src={activeHeroImage}
-            alt="La Font Ecolodge — Buenavista, Quindío"
-            className="h-full w-full object-cover object-center animate-slow-zoom"
+            preload="auto"
+            onLoadedData={() => setVideoReady(true)}
+            onCanPlay={() => setVideoReady(true)}
+            onPlaying={() => {
+              setVideoReady(true);
+              setVideoPaused(false);
+            }}
+            onError={() => {
+              console.warn('[La Font Hero] No se pudo cargar el video de fondo:', activeVideoUrl);
+              setVideoFailed(true);
+            }}
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+              videoReady ? 'opacity-100' : 'opacity-0'
+            }`}
           />
         )}
         <div className={`absolute inset-0 bg-gradient-to-b ${overlayGradientClass}`} />

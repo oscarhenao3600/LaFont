@@ -54,3 +54,32 @@ export function addDaysIso(isoDate, days) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * Normalizes media URLs (videos & images) across local dev, monolith Express,
+ * and reverse-proxy production deployments where /api/* is routed to Node.js.
+ */
+export function resolveMediaUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  let url = rawUrl.trim();
+  if (!url) return '';
+
+  url = url.replace(/^\/?public\//i, '/');
+
+  if (/^(images|videos)\//i.test(url)) {
+    url = `/${url}`;
+  }
+
+  if (url.startsWith('uploads/')) {
+    url = `/api/${url}`;
+  } else if (url.startsWith('/uploads/')) {
+    url = `/api${url}`;
+  }
+
+  const apiBase = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+  if (apiBase && url.startsWith('/api/')) {
+    return `${apiBase}${url}`;
+  }
+
+  return url;
+}
