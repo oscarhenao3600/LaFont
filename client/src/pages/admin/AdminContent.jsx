@@ -1442,13 +1442,17 @@ export default function AdminContent() {
                     ...(current.items || []),
                     {
                       id: `rev-${Date.now()}`,
-                      author: 'Nuevo Huésped',
-                      origin: 'Colombia',
+                      author: '',
+                      origin: '',
                       rating: 10,
+                      date: '',
+                      headline_es: '',
+                      headline_en: '',
                       text_es: '',
                       text_en: '',
                       image_url: '',
                       video_url: '',
+                      hide_card_overlay: false,
                     },
                   ])
                 }
@@ -1624,6 +1628,58 @@ export default function AdminContent() {
                           onChange={(e) => updateRev({ rating: Number(e.target.value) || 10 })}
                           className="input-luxury py-2 text-xs"
                         />
+                      </div>
+
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
+                          Fecha del comentario (opcional)
+                        </label>
+                        <input
+                          type="text"
+                          value={rev.date || ''}
+                          onChange={(e) => updateRev({ date: e.target.value })}
+                          placeholder="Ej. 6 de mayo de 2025"
+                          className="input-luxury py-2 text-xs"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
+                          Titular corto (ES · opcional)
+                        </label>
+                        <input
+                          type="text"
+                          value={rev.headline_es || ''}
+                          onChange={(e) => updateRev({ headline_es: e.target.value })}
+                          placeholder="Ej. Un remanso de paz"
+                          className="input-luxury py-2 text-xs"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
+                          Short Headline (EN · optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={rev.headline_en || ''}
+                          onChange={(e) => updateRev({ headline_en: e.target.value })}
+                          placeholder="e.g. A haven of peace"
+                          className="input-luxury py-2 text-xs"
+                        />
+                      </div>
+
+                      <div className="min-w-0 sm:col-span-3">
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(rev.hide_card_overlay)}
+                            onChange={(e) => updateRev({ hide_card_overlay: e.target.checked })}
+                            className="h-4 w-4 rounded border-sage-300 text-sage-600"
+                          />
+                          <span>
+                            Mi imagen o video ya incluye la reseña incrustada (ocultar tarjeta blanca
+                            flotante)
+                          </span>
+                        </label>
                       </div>
 
                       <div className="min-w-0 sm:col-span-3">
