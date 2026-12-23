@@ -263,7 +263,7 @@ export default function AdminCabins() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-amber-800">
-                Experiencia Premium / noche (COP)
+                Experiencia Premium / noche fin de semana (COP)
               </label>
               <input
                 type="number"
@@ -495,12 +495,22 @@ export default function AdminCabins() {
               key={cabin.id}
               className="flex flex-col overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-soft"
             >
-              <div className="relative aspect-[16/10] bg-sage-100">
-                <img
-                  src={cabin.images?.[0] || '/images/ecolodge/cabin-suite-deluxe.jpg'}
-                  alt={cabin.name_es}
-                  className="h-full w-full object-cover"
-                />
+              <div className="relative aspect-[16/10] bg-sage-900">
+                {cabin.images?.[0] && !cabin.images[0].includes('/images/ecolodge/') ? (
+                  <img
+                    src={cabin.images[0]}
+                    alt={cabin.name_es}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-6">
+                    <img
+                      src="/images/brand/logo-cream.png"
+                      alt={cabin.name_es}
+                      className="h-14 w-auto object-contain opacity-35"
+                    />
+                  </div>
+                )}
                 <span
                   className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold ${
                     cabin.is_active
@@ -524,7 +534,10 @@ export default function AdminCabins() {
                 {Number(cabin.premium_price_per_night) > 0 && (
                   <div className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
                     <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                    <span>Experiencia Premium: {formatCOP(cabin.premium_price_per_night)} / noche</span>
+                    <span>
+                      Experiencia Premium / noche fin de semana:{' '}
+                      {formatCOP(cabin.premium_price_per_night)}
+                    </span>
                   </div>
                 )}
                 <p className="mt-1 text-xs text-ink-muted">

@@ -228,7 +228,7 @@ export async function initDatabase() {
               price: 0,
               duration_es: 'Experiencia de autor',
               duration_en: 'Signature experience',
-              image_url: '/images/ecolodge/gastronomy-dining.jpg',
+              image_url: '',
               video_url: '',
               addable_to_booking: false,
               coming_soon: true,
@@ -383,6 +383,113 @@ export async function initDatabase() {
 
     execute(
       `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v4_scores_and_altitude', '1')`,
+      [],
+      false
+    );
+  }
+
+  // One-time non-destructive migration: purge all stock demo photos (/images/ecolodge/*)
+  // from cms_sections and cabins while preserving every real photo/video uploaded by the admin
+  const removeDemoImgFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v5_remove_demo_images',
+  ]);
+  if (!removeDemoImgFlag) {
+    const isDemoPhoto = (val) =>
+      typeof val === 'string' && val.trim().toLowerCase().includes('/images/ecolodge/');
+
+    const stripDemoPhotosDeep = (node) => {
+      if (Array.isArray(node)) {
+        return node
+          .map((item) => {
+            if (typeof item === 'string') return isDemoPhoto(item) ? null : item;
+            if (item && typeof item === 'object') {
+              if (isDemoPhoto(item.url)) return null;
+              return stripDemoPhotosDeep(item);
+            }
+            return item;
+          })
+          .filter((item) => item !== null);
+      }
+      if (node && typeof node === 'object') {
+        const out = {};
+        for (const [k, v] of Object.entries(node)) {
+          if ((k === 'image_url' || k === 'url') && isDemoPhoto(v)) {
+            out[k] = '';
+          } else {
+            out[k] = stripDemoPhotosDeep(v);
+          }
+        }
+        return out;
+      }
+      return node;
+    };
+
+    const allSections = queryAll('SELECT section_key, content_json FROM cms_sections');
+    for (const row of allSections) {
+      if (!row.content_json || !row.content_json.includes('/images/ecolodge/')) continue;
+      try {
+        const cleaned = stripDemoPhotosDeep(JSON.parse(row.content_json));
+        execute(
+          `UPDATE cms_sections SET content_json = ?, updated_at = datetime('now') WHERE section_key = ?`,
+          [JSON.stringify(cleaned), row.section_key],
+          false
+        );
+      } catch {
+        // ignore malformed custom JSON
+      }
+    }
+
+    const allCabins = queryAll('SELECT id, images_json FROM cabins');
+    for (const c of allCabins) {
+      if (!c.images_json || !c.images_json.includes('/images/ecolodge/')) continue;
+      try {
+        const imgs = JSON.parse(c.images_json);
+        const cleaned = Array.isArray(imgs) ? imgs.filter((u) => !isDemoPhoto(u)) : [];
+        execute(
+          `UPDATE cabins SET images_json = ?, updated_at = datetime('now') WHERE id = ?`,
+          [JSON.stringify(cleaned), c.id],
+          false
+        );
+      } catch {
+        // ignore malformed JSON
+      }
+    }
+
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v5_remove_demo_images', '1')`,
+      [],
+      false
+    );
+  }
+
+  // One-time non-destructive migration: add editable "cabins" CMS section header for existing databases
+  const cabinsCmsFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v6_cabins_cms_section',
+  ]);
+  if (!cabinsCmsFlag) {
+    const existingCabinsSection = queryOne(
+      'SELECT section_key FROM cms_sections WHERE section_key = ?',
+      ['cabins']
+    );
+    if (!existingCabinsSection) {
+      const defaultCabinsSection = {
+        eyebrow_es: 'ALOJAMIENTOS DE AUTOR',
+        eyebrow_en: 'SIGNATURE ACCOMMODATIONS',
+        title_es: 'Refugios diseñados para el descanso profundo',
+        title_en: 'Sanctuaries crafted for deep rest',
+        subtitle_es:
+          'Cada cabaña combina privacidad absoluta, ventanales panorámicos y desayuno artesanal incluido. Consulta disponibilidad en tiempo real y reserva directo.',
+        subtitle_en:
+          'Every cabin blends total privacy, panoramic mountain glass, and complimentary artisanal breakfast. Check real-time availability and book direct.',
+      };
+      execute(
+        'INSERT OR IGNORE INTO cms_sections (section_key, content_json) VALUES (?, ?)',
+        ['cabins', JSON.stringify(defaultCabinsSection)],
+        false
+      );
+    }
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v6_cabins_cms_section', '1')`,
       [],
       false
     );

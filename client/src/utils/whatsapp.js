@@ -21,12 +21,12 @@ export function buildReservationWhatsAppUrl({ reservation, whatsappNumber, greet
           reservation.standardNights > 0
             ? `${reservation.standardNights} weekday (${formatCOP(reservation.standardRate)}) + `
             : ''
-        }${reservation.premiumNights} Premium Experience (${formatCOP(reservation.premiumRate)})`
+        }${reservation.premiumNights} Premium Experience / weekend night (${formatCOP(reservation.premiumRate)})`
       : `*Detalle de noches:* ${
           reservation.standardNights > 0
             ? `${reservation.standardNights} entre semana (${formatCOP(reservation.standardRate)}) + `
             : ''
-        }${reservation.premiumNights} Experiencia Premium (${formatCOP(reservation.premiumRate)})`
+        }${reservation.premiumNights} Experiencia Premium / noche fin de semana (${formatCOP(reservation.premiumRate)})`
     : null;
 
   const lines = isEn

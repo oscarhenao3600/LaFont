@@ -82,8 +82,7 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
     }
     return undefined;
   }, [activeVideoUrl, showVideo]);
-  const heroPhotos = extractOrderedUrls(hero, '/images/ecolodge/hero-ecolodge.jpg');
-  const posterImage = heroPhotos[0] || '/images/ecolodge/hero-ecolodge.jpg';
+  const heroPhotos = extractOrderedUrls(hero);
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
 
   useEffect(() => {
@@ -98,7 +97,7 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
     return () => clearInterval(timer);
   }, [showVideo, heroPhotos.length]);
 
-  const activeHeroImage = heroPhotos[heroSlideIdx % heroPhotos.length] || posterImage;
+  const activeHeroImage = heroPhotos.length > 0 ? heroPhotos[heroSlideIdx % heroPhotos.length] : '';
   const showEditorialText = hero.show_editorial_text !== false;
 
   const overlayMode = hero.video_overlay || 'medium';
@@ -141,22 +140,13 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
       id="inicio"
       className="relative flex min-h-hero flex-col justify-between overflow-hidden bg-sage-950"
     >
-      {/* Full-bleed atmospheric background: Short Looping Video (when configured) or Luxury Zooming Photo */}
-      <div className="absolute inset-0">
-        <img
-          key={activeHeroImage}
-          src={activeHeroImage}
-          alt="La Font Ecolodge — Buenavista, Quindío"
-          className={`h-full w-full object-cover object-center ${
-            showVideo ? '' : 'animate-slow-zoom'
-          }`}
-        />
-        {showVideo && (
+      {/* Full-bleed atmospheric background: Short Looping Video (when configured) or Admin Photo */}
+      <div className="absolute inset-0 bg-sage-950">
+        {showVideo ? (
           <video
             key={activeVideoUrl}
             ref={videoRef}
             src={activeVideoUrl}
-            poster={posterImage}
             autoPlay
             muted
             loop
@@ -172,10 +162,19 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
               console.warn('[La Font Hero] No se pudo cargar el video de fondo:', activeVideoUrl);
               setVideoFailed(true);
             }}
-            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300 ${
               videoReady ? 'opacity-100' : 'opacity-0'
             }`}
           />
+        ) : activeHeroImage ? (
+          <img
+            key={activeHeroImage}
+            src={activeHeroImage}
+            alt="La Font Ecolodge — Buenavista, Quindío"
+            className="h-full w-full object-cover object-center animate-slow-zoom"
+          />
+        ) : (
+          <div className="h-full w-full bg-gradient-to-br from-sage-900 via-sage-950 to-black" />
         )}
         <div className={`absolute inset-0 bg-gradient-to-b ${overlayGradientClass}`} />
       </div>

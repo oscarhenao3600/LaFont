@@ -130,9 +130,10 @@ export default function LocationSection() {
             </div>
 
             <div className="rounded-2xl bg-sage-800 p-5 text-xs leading-relaxed text-cream-100">
-              {lang === 'en'
-                ? 'Need private airport transfer from El Edén (Armenia) or a tailor-made celebration? Include it directly in your reservation flow and our WhatsApp concierge will arrange every detail.'
-                : '¿Necesitas traslado privado desde el Aeropuerto El Edén (Armenia) o una decoración especial? Inclúyelo directamente al reservar y nuestra conserjería vía WhatsApp coordinará cada detalle.'}
+              {pick(policies, 'concierge_note') ||
+                (lang === 'en'
+                  ? 'Need private airport transfer from El Edén (Armenia) or a tailor-made celebration? Include it directly in your reservation flow and our WhatsApp concierge will arrange every detail.'
+                  : '¿Necesitas traslado privado desde el Aeropuerto El Edén (Armenia) o una decoración especial? Inclúyelo directamente al reservar y nuestra conserjería vía WhatsApp coordinará cada detalle.')}
             </div>
           </div>
         </div>

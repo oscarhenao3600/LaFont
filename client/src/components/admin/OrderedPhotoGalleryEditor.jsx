@@ -17,19 +17,26 @@ export function getPhotoRankLabel(index) {
   return `${index + 1}ª Foto`;
 }
 
+const isRemovedDemoImage = (url) =>
+  typeof url === 'string' && url.trim().toLowerCase().includes('/images/ecolodge/');
+
 export function extractOrderedUrls(sectionOrItem, fallbackUrl = '') {
   const fromArray = Array.isArray(sectionOrItem?.images)
     ? sectionOrItem.images
-        .filter((u) => typeof u === 'string' && u.trim())
+        .filter((u) => typeof u === 'string' && u.trim() && !isRemovedDemoImage(u))
         .map((u) => resolveMediaUrl(u))
         .filter(Boolean)
     : [];
   if (fromArray.length > 0) return fromArray;
-  if (typeof sectionOrItem?.image_url === 'string' && sectionOrItem.image_url.trim()) {
+  if (
+    typeof sectionOrItem?.image_url === 'string' &&
+    sectionOrItem.image_url.trim() &&
+    !isRemovedDemoImage(sectionOrItem.image_url)
+  ) {
     const resolved = resolveMediaUrl(sectionOrItem.image_url);
     if (resolved) return [resolved];
   }
-  return fallbackUrl ? [resolveMediaUrl(fallbackUrl)] : [];
+  return fallbackUrl && !isRemovedDemoImage(fallbackUrl) ? [resolveMediaUrl(fallbackUrl)] : [];
 }
 
 /**

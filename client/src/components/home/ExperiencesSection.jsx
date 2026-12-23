@@ -106,9 +106,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
   if (items.length === 0) return null;
 
   const activeModalItem = viewerIndex !== null ? items[viewerIndex] : null;
-  const activeModalPhotos = activeModalItem
-    ? extractOrderedUrls(activeModalItem, '/images/ecolodge/wellness-spa.jpg')
-    : [];
+  const activeModalPhotos = activeModalItem ? extractOrderedUrls(activeModalItem) : [];
 
   return (
     <section id="experiencias" className="bg-cream-50 py-20 lg:py-28">
@@ -158,8 +156,8 @@ export default function ExperiencesSection({ onBookWithExperience }) {
           {items.map((exp, idx) => {
             const expVideoUrl = resolveMediaUrl(exp.video_url);
             const hasVideo = Boolean(expVideoUrl && !failedVideos[exp.id || idx]);
-            const expPhotos = extractOrderedUrls(exp, '/images/ecolodge/wellness-spa.jpg');
-            const posterUrl = expPhotos[0];
+            const expPhotos = extractOrderedUrls(exp);
+            const posterUrl = expPhotos[0] || '';
             const isComingSoon = Boolean(exp.coming_soon);
             const serviceName = pick(exp, 'name');
 
@@ -181,7 +179,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                   {hasVideo ? (
                     <video
                       src={expVideoUrl}
-                      poster={posterUrl}
+                      poster={posterUrl || undefined}
                       autoPlay
                       muted
                       loop
@@ -190,13 +188,21 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                       onError={() => markVideoFailed(exp.id || idx)}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                  ) : (
+                  ) : posterUrl ? (
                     <img
                       src={posterUrl}
                       alt={serviceName}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-8">
+                      <img
+                        src="/images/brand/logo-cream.png"
+                        alt={serviceName}
+                        className="h-16 w-auto object-contain opacity-30"
+                      />
+                    </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20" />
                 </button>
@@ -333,19 +339,27 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                 <video
                   key={resolveMediaUrl(activeModalItem.video_url)}
                   src={resolveMediaUrl(activeModalItem.video_url)}
-                  poster={activeModalPhotos[0]}
+                  poster={activeModalPhotos[0] || undefined}
                   autoPlay
                   muted={viewerMuted}
                   loop
                   playsInline
                   className="h-full w-full object-cover"
                 />
-              ) : (
+              ) : activeModalPhotos.length > 0 ? (
                 <img
                   src={activeModalPhotos[viewerPhotoIdx % activeModalPhotos.length]}
                   alt={pick(activeModalItem, 'name')}
                   className="h-full w-full object-cover"
                 />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-950 to-black">
+                  <img
+                    src="/images/brand/logo-cream.png"
+                    alt="La Font Ecolodge"
+                    className="h-20 w-auto object-contain opacity-30"
+                  />
+                </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/40" />
             </div>

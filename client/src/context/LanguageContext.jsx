@@ -59,7 +59,7 @@ const UI_STRINGS = {
     added_experience: 'Incluida',
     included_breakfast: 'Desayuno incluido',
     weekday_rate_label: 'Entre semana',
-    premium_experience_label: 'Experiencia Premium',
+    premium_experience_label: 'Experiencia Premium / noche fin de semana',
     weekend_rate_hint: 'Vie–Sáb, Sáb–Dom y Dom–Lun festivo',
   },
   en: {
@@ -120,7 +120,7 @@ const UI_STRINGS = {
     added_experience: 'Selected',
     included_breakfast: 'Breakfast included',
     weekday_rate_label: 'Weekdays',
-    premium_experience_label: 'Premium Experience',
+    premium_experience_label: 'Premium Experience / weekend night',
     weekend_rate_hint: 'Fri–Sat, Sat–Sun & Sun–Holiday Mon',
   },
 };

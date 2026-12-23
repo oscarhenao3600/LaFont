@@ -23,10 +23,12 @@ const HERO_DEMO_VIDEO_URL = '/videos/hero-demo.mp4';
 const TABS = [
   { key: 'hero', label: 'Hero & Video Inicio' },
   { key: 'philosophy', label: 'Esencia / Historia' },
+  { key: 'cabins', label: 'Cabañas (Títulos)' },
   { key: 'gastronomy', label: 'Gastronomía' },
   { key: 'experiences', label: 'Servicios Adicionales (Reel)' },
   { key: 'gallery', label: 'Galería Fotográfica' },
   { key: 'reviews', label: 'Reseñas & Testimonios (Reel)' },
+  { key: 'policies', label: 'Ubicación & Políticas' },
 ];
 
 export default function AdminContent() {
@@ -569,6 +571,30 @@ export default function AdminContent() {
           <>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Etiqueta Superior (ES)
+                </label>
+                <input
+                  type="text"
+                  placeholder="NUESTRA ESENCIA"
+                  value={current.eyebrow_es || ''}
+                  onChange={(e) => updateField('eyebrow_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Eyebrow Label (EN)
+                </label>
+                <input
+                  type="text"
+                  placeholder="OUR ESSENCE"
+                  value={current.eyebrow_en || ''}
+                  onChange={(e) => updateField('eyebrow_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
                 <label className="mb-1 block text-xs font-semibold text-sage-700">Título (ES)</label>
                 <input
                   type="text"
@@ -627,38 +653,163 @@ export default function AdminContent() {
           </>
         )}
 
+        {/* ==================== CABINS SECTION HEADERS EDITOR ==================== */}
+        {activeTab === 'cabins' && (
+          <div className="space-y-4">
+            <p className="text-xs text-ink-muted">
+              Edita la etiqueta superior, el título principal y la descripción introductoria de la
+              sección pública de Cabañas (en Español e Inglés). Para crear o editar cada cabaña
+              individual ve al menú <strong>Cabañas</strong>.
+            </p>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Etiqueta Superior (ES)
+                </label>
+                <input
+                  type="text"
+                  placeholder="ALOJAMIENTOS DE AUTOR"
+                  value={current.eyebrow_es || ''}
+                  onChange={(e) => updateField('eyebrow_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Eyebrow Label (EN)
+                </label>
+                <input
+                  type="text"
+                  placeholder="SIGNATURE ACCOMMODATIONS"
+                  value={current.eyebrow_en || ''}
+                  onChange={(e) => updateField('eyebrow_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Título Principal (ES)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Refugios diseñados para el descanso profundo"
+                  value={current.title_es || ''}
+                  onChange={(e) => updateField('title_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Main Title (EN)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Sanctuaries crafted for deep rest"
+                  value={current.title_en || ''}
+                  onChange={(e) => updateField('title_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Subtítulo / Descripción (ES)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Cada cabaña combina privacidad absoluta..."
+                  value={current.subtitle_es || ''}
+                  onChange={(e) => updateField('subtitle_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Subtitle / Description (EN)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Every cabin blends total privacy..."
+                  value={current.subtitle_en || ''}
+                  onChange={(e) => updateField('subtitle_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ==================== GASTRONOMY EDITOR ==================== */}
         {activeTab === 'gastronomy' && (
           <>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <input
-                type="text"
-                placeholder="Título ES"
-                value={current.title_es || ''}
-                onChange={(e) => updateField('title_es', e.target.value)}
-                className="input-luxury"
-              />
-              <input
-                type="text"
-                placeholder="Title EN"
-                value={current.title_en || ''}
-                onChange={(e) => updateField('title_en', e.target.value)}
-                className="input-luxury"
-              />
-              <textarea
-                rows={3}
-                placeholder="Descripción ES"
-                value={current.description_es || ''}
-                onChange={(e) => updateField('description_es', e.target.value)}
-                className="input-luxury"
-              />
-              <textarea
-                rows={3}
-                placeholder="Description EN"
-                value={current.description_en || ''}
-                onChange={(e) => updateField('description_en', e.target.value)}
-                className="input-luxury"
-              />
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Etiqueta Superior (ES)
+                </label>
+                <input
+                  type="text"
+                  placeholder="GASTRONOMÍA DE ORIGEN"
+                  value={current.eyebrow_es || ''}
+                  onChange={(e) => updateField('eyebrow_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Eyebrow Label (EN)
+                </label>
+                <input
+                  type="text"
+                  placeholder="ORIGIN GASTRONOMY"
+                  value={current.eyebrow_en || ''}
+                  onChange={(e) => updateField('eyebrow_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">Título (ES)</label>
+                <input
+                  type="text"
+                  placeholder="Título ES"
+                  value={current.title_es || ''}
+                  onChange={(e) => updateField('title_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">Title (EN)</label>
+                <input
+                  type="text"
+                  placeholder="Title EN"
+                  value={current.title_en || ''}
+                  onChange={(e) => updateField('title_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Descripción (ES)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Descripción ES"
+                  value={current.description_es || ''}
+                  onChange={(e) => updateField('description_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Description (EN)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Description EN"
+                  value={current.description_en || ''}
+                  onChange={(e) => updateField('description_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
             </div>
 
             <OrderedPhotoGalleryEditor
@@ -871,7 +1022,7 @@ export default function AdminContent() {
                       price: 0,
                       duration_es: 'Experiencia exclusiva',
                       duration_en: 'Exclusive experience',
-                      image_url: '/images/ecolodge/wellness-spa.jpg',
+                      image_url: '',
                       video_url: '',
                       addable_to_booking: true,
                       coming_soon: false,
@@ -1158,7 +1309,58 @@ export default function AdminContent() {
 
         {/* ==================== GALLERY EDITOR ==================== */}
         {activeTab === 'gallery' && (
-          <div className="space-y-4">
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-4 border-b border-sage-100 pb-5 md:grid-cols-2">
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Etiqueta Superior (ES)
+                </label>
+                <input
+                  type="text"
+                  placeholder="GALERÍA"
+                  value={current.eyebrow_es || ''}
+                  onChange={(e) => updateField('eyebrow_es', e.target.value)}
+                  className="input-luxury py-2 text-xs"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Eyebrow Label (EN)
+                </label>
+                <input
+                  type="text"
+                  placeholder="GALLERY"
+                  value={current.eyebrow_en || ''}
+                  onChange={(e) => updateField('eyebrow_en', e.target.value)}
+                  className="input-luxury py-2 text-xs"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Título de la Galería (ES)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Postales de tranquilidad en Buenavista"
+                  value={current.title_es || ''}
+                  onChange={(e) => updateField('title_es', e.target.value)}
+                  className="input-luxury py-2 text-xs"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Gallery Title (EN)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Postcards of stillness in Buenavista"
+                  value={current.title_en || ''}
+                  onChange={(e) => updateField('title_en', e.target.value)}
+                  className="input-luxury py-2 text-xs"
+                />
+              </div>
+            </div>
+
             <OrderedPhotoGalleryEditor
               mode="objects"
               title="Fotos de la Galería Pública (1 · Principal Destacada, 2 · Secundaria y siguientes)"
@@ -1468,6 +1670,177 @@ export default function AdminContent() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* ==================== LOCATION & POLICIES EDITOR ==================== */}
+        {activeTab === 'policies' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-4 border-b border-sage-100 pb-5 md:grid-cols-2">
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Etiqueta Superior (ES)
+                </label>
+                <input
+                  type="text"
+                  placeholder="INFORMACIÓN PRÁCTICA"
+                  value={current.eyebrow_es || ''}
+                  onChange={(e) => updateField('eyebrow_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Eyebrow Label (EN)
+                </label>
+                <input
+                  type="text"
+                  placeholder="PRACTICAL INFORMATION"
+                  value={current.eyebrow_en || ''}
+                  onChange={(e) => updateField('eyebrow_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Título de Ubicación & Políticas (ES)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ubicación & Políticas de Estadía"
+                  value={current.title_es || ''}
+                  onChange={(e) => updateField('title_es', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Location & Policies Title (EN)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Location & Stay Policies"
+                  value={current.title_en || ''}
+                  onChange={(e) => updateField('title_en', e.target.value)}
+                  className="input-luxury"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Nota de Conserjería inferior (ES · opcional)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="¿Necesitas traslado privado desde el Aeropuerto El Edén..."
+                  value={current.concierge_note_es || ''}
+                  onChange={(e) => updateField('concierge_note_es', e.target.value)}
+                  className="input-luxury text-xs"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Bottom Concierge Note (EN · optional)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Need private airport transfer from El Edén..."
+                  value={current.concierge_note_en || ''}
+                  onChange={(e) => updateField('concierge_note_en', e.target.value)}
+                  className="input-luxury text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-ink">
+                  Tarjetas de Políticas de Estadía ({(current.rules || []).length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateField('rules', [
+                      ...(current.rules || []),
+                      {
+                        title_es: 'Nueva Política',
+                        title_en: 'New Policy',
+                        body_es: '',
+                        body_en: '',
+                      },
+                    ])
+                  }
+                  className="btn-luxury-outline px-3 py-1.5 text-xs"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Añadir Política
+                </button>
+              </div>
+
+              {(current.rules || []).map((rule, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 gap-3 rounded-2xl border border-sage-200 bg-cream-50 p-4 md:grid-cols-2"
+                >
+                  <input
+                    type="text"
+                    value={rule.title_es || ''}
+                    onChange={(e) => {
+                      const next = [...current.rules];
+                      next[idx] = { ...rule, title_es: e.target.value };
+                      updateField('rules', next);
+                    }}
+                    placeholder="Título ES"
+                    className="input-luxury py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={rule.title_en || ''}
+                    onChange={(e) => {
+                      const next = [...current.rules];
+                      next[idx] = { ...rule, title_en: e.target.value };
+                      updateField('rules', next);
+                    }}
+                    placeholder="Title EN"
+                    className="input-luxury py-2 text-xs"
+                  />
+                  <textarea
+                    rows={2}
+                    value={rule.body_es || ''}
+                    onChange={(e) => {
+                      const next = [...current.rules];
+                      next[idx] = { ...rule, body_es: e.target.value };
+                      updateField('rules', next);
+                    }}
+                    placeholder="Descripción ES"
+                    className="input-luxury py-2 text-xs"
+                  />
+                  <textarea
+                    rows={2}
+                    value={rule.body_en || ''}
+                    onChange={(e) => {
+                      const next = [...current.rules];
+                      next[idx] = { ...rule, body_en: e.target.value };
+                      updateField('rules', next);
+                    }}
+                    placeholder="Description EN"
+                    className="input-luxury py-2 text-xs"
+                  />
+                  <div className="flex justify-end md:col-span-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateField(
+                          'rules',
+                          current.rules.filter((_, i) => i !== idx)
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-xs text-rose-600 hover:underline"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Eliminar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

@@ -9,9 +9,9 @@ export default function GastronomySection() {
   const { sections } = useSite();
   const gastro = sections.gastronomy || {};
   const items = gastro.items || [];
-  const photos = extractOrderedUrls(gastro, '/images/ecolodge/gastronomy-dining.jpg');
+  const photos = extractOrderedUrls(gastro);
   const [activeIdx, setActiveIdx] = useState(0);
-  const currentIdx = activeIdx % photos.length;
+  const currentIdx = photos.length > 0 ? activeIdx % photos.length : 0;
 
   return (
     <section id="gastronomia" className="bg-sage-950 py-20 text-cream-100 lg:py-28">
@@ -20,12 +20,22 @@ export default function GastronomySection() {
           {/* Photography (#1 Principal, #2 Secundaria, #3...) */}
           <div className="order-2 min-w-0 lg:order-1 lg:col-span-6">
             <div className="relative overflow-hidden rounded-[2rem] border border-white/10 shadow-luxury">
-              <img
-                src={photos[currentIdx]}
-                alt={pick(gastro, 'title') || 'Gastronomía La Font'}
-                loading="lazy"
-                className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-105"
-              />
+              {photos.length > 0 ? (
+                <img
+                  src={photos[currentIdx]}
+                  alt={pick(gastro, 'title') || 'Gastronomía La Font'}
+                  loading="lazy"
+                  className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-105"
+                />
+              ) : (
+                <div className="flex aspect-[4/3] w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-950 to-black p-10">
+                  <img
+                    src="/images/brand/logo-cream.png"
+                    alt="La Font Ecolodge"
+                    className="h-24 w-auto object-contain opacity-35"
+                  />
+                </div>
+              )}
               {photos.length > 1 && (
                 <>
                   <button

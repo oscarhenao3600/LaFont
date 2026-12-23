@@ -75,11 +75,7 @@ export function seedInitialData({ queryOne, execute }) {
           { es: 'Nevera / Minibar', en: 'Minibar / Fridge' },
           { es: 'Parqueadero privado gratuito', en: 'Free private parking' },
         ],
-        images: [
-          '/images/ecolodge/cabin-suite-deluxe.jpg',
-          '/images/ecolodge/hero-ecolodge.jpg',
-          '/images/ecolodge/gastronomy-dining.jpg',
-        ],
+        images: [],
         featured: 1,
         sort_order: 1,
       },
@@ -110,11 +106,7 @@ export function seedInitialData({ queryOne, execute }) {
           { es: 'Ducha lluvia con vista natural', en: 'Scenic rain shower' },
           { es: 'Batas, pantuflas y secador', en: 'Robes, slippers & hairdryer' },
         ],
-        images: [
-          '/images/ecolodge/cabin-jacuzzi-forest.jpg',
-          '/images/ecolodge/cabin-suite-deluxe.jpg',
-          '/images/ecolodge/wellness-spa.jpg',
-        ],
+        images: [],
         featured: 1,
         sort_order: 2,
       },
@@ -145,11 +137,7 @@ export function seedInitialData({ queryOne, execute }) {
           { es: 'Wi-Fi de alta velocidad', en: 'High-speed Wi-Fi' },
           { es: 'Check-in privado exclusivo', en: 'Private exclusive check-in' },
         ],
-        images: [
-          '/images/ecolodge/cabin-villa-mirador.jpg',
-          '/images/ecolodge/hero-ecolodge.jpg',
-          '/images/ecolodge/cabin-jacuzzi-forest.jpg',
-        ],
+        images: [],
         featured: 1,
         sort_order: 3,
       },
@@ -223,7 +211,7 @@ export function seedInitialData({ queryOne, execute }) {
           'Un ecolodge boutique concebido para desconectar entre atardeceres cafeteros, arquitectura orgánica y hospitalidad hecha a medida.',
         subtitle_en:
           'A boutique ecolodge crafted to disconnect among coffee-mountain sunsets, organic architecture, and bespoke hospitality.',
-        image_url: '/images/ecolodge/hero-ecolodge.jpg',
+        image_url: '',
         video_url: '/videos/hero-demo.mp4',
         video_mobile_url: '',
         video_overlay: 'medium',
@@ -242,13 +230,23 @@ export function seedInitialData({ queryOne, execute }) {
           'Ubicado a pocos minutos del encantador municipio de Buenavista en el Quindío, La Font Ecolodge nace como un refugio íntimo de pocas suites rodeadas de jardines nativos, cafetales y aire puro de montaña. Aquí el tiempo fluye al ritmo de la neblina matutina, el aroma a café recién molido y la calidez de una atención verdaderamente personal.',
         body_en:
           'Nestled minutes from the charming mountain town of Buenavista in Quindío, La Font Ecolodge was created as an intimate retreat of just a few luxury suites surrounded by native gardens, coffee slopes, and crisp Andean air. Here time slows to the rhythm of morning mist, freshly ground specialty coffee, and heartfelt personal hospitality.',
-        image_url: '/images/ecolodge/cabin-villa-mirador.jpg',
+        image_url: '',
         highlights: [
           { value: '9.9/10', label_es: 'Calificación en Booking.com', label_en: 'Booking.com Guest Score' },
           { value: '5.0/5', label_es: 'Calificación en Google', label_en: 'Google Reviews Score' },
           { value: '1.477 msnm', label_es: 'Altitud en Buenavista', label_en: 'Buenavista Altitude' },
           { value: '20 km', label_es: 'Aeropuerto El Edén', label_en: 'El Edén Int. Airport' },
         ],
+      },
+      cabins: {
+        eyebrow_es: 'ALOJAMIENTOS DE AUTOR',
+        eyebrow_en: 'SIGNATURE ACCOMMODATIONS',
+        title_es: 'Refugios diseñados para el descanso profundo',
+        title_en: 'Sanctuaries crafted for deep rest',
+        subtitle_es:
+          'Cada cabaña combina privacidad absoluta, ventanales panorámicos y desayuno artesanal incluido. Consulta disponibilidad en tiempo real y reserva directo.',
+        subtitle_en:
+          'Every cabin blends total privacy, panoramic mountain glass, and complimentary artisanal breakfast. Check real-time availability and book direct.',
       },
       gastronomy: {
         eyebrow_es: 'GASTRONOMÍA DE ORIGEN',
@@ -259,7 +257,7 @@ export function seedInitialData({ queryOne, execute }) {
           'Cada mañana despierta con nuestro reconocido desayuno americano y campesino incluido — preparado con frutas frescas de la región, quesos artesanales, pan recién horneado y café especial de altura servido en tu balcón o en nuestra terraza mirador.',
         description_en:
           'Wake every morning to our celebrated American and local breakfast included — crafted with fresh regional fruits, artisanal cheeses, warm baked bread, and high-altitude specialty coffee served on your private balcony or panoramic terrace.',
-        image_url: '/images/ecolodge/gastronomy-dining.jpg',
+        image_url: '',
         items: [
           {
             id: 'g1',
@@ -317,7 +315,7 @@ export function seedInitialData({ queryOne, execute }) {
             price: 240000,
             duration_es: '60 min · Pareja',
             duration_en: '60 min · Couples',
-            image_url: '/images/ecolodge/wellness-spa.jpg',
+            image_url: '',
             addable_to_booking: true,
           },
           {
@@ -331,7 +329,7 @@ export function seedInitialData({ queryOne, execute }) {
             price: 290000,
             duration_es: 'Experiencia nocturna',
             duration_en: 'Evening experience',
-            image_url: '/images/ecolodge/gastronomy-dining.jpg',
+            image_url: '',
             addable_to_booking: true,
           },
           {
@@ -345,7 +343,7 @@ export function seedInitialData({ queryOne, execute }) {
             price: 160000,
             duration_es: '3 horas · 2 personas',
             duration_en: '3 hours · 2 guests',
-            image_url: '/images/ecolodge/hero-ecolodge.jpg',
+            image_url: '',
             addable_to_booking: true,
           },
           {
@@ -359,7 +357,7 @@ export function seedInitialData({ queryOne, execute }) {
             price: 140000,
             duration_es: 'Trayecto privado',
             duration_en: 'Private transfer',
-            image_url: '/images/ecolodge/cabin-villa-mirador.jpg',
+            image_url: '',
             video_url: '',
             addable_to_booking: true,
             coming_soon: false,
@@ -375,7 +373,7 @@ export function seedInitialData({ queryOne, execute }) {
             price: 0,
             duration_es: 'Experiencia de autor',
             duration_en: 'Signature experience',
-            image_url: '/images/ecolodge/gastronomy-dining.jpg',
+            image_url: '',
             video_url: '',
             addable_to_booking: false,
             coming_soon: true,
@@ -387,44 +385,7 @@ export function seedInitialData({ queryOne, execute }) {
         eyebrow_en: 'GALLERY',
         title_es: 'Postales de tranquilidad en Buenavista',
         title_en: 'Postcards of stillness in Buenavista',
-        images: [
-          {
-            id: 'gal-1',
-            url: '/images/ecolodge/hero-ecolodge.jpg',
-            caption_es: 'Amanecer dorado sobre la terraza principal',
-            caption_en: 'Golden sunrise over the main timber terrace',
-          },
-          {
-            id: 'gal-2',
-            url: '/images/ecolodge/cabin-suite-deluxe.jpg',
-            caption_es: 'Suite Deluxe con ventanales hacia el Quindío',
-            caption_en: 'Deluxe Suite with panoramic Quindío views',
-          },
-          {
-            id: 'gal-3',
-            url: '/images/ecolodge/cabin-jacuzzi-forest.jpg',
-            caption_es: 'Hidromasaje privado al caer el atardecer',
-            caption_en: 'Private hydro-massage deck at twilight',
-          },
-          {
-            id: 'gal-4',
-            url: '/images/ecolodge/gastronomy-dining.jpg',
-            caption_es: 'Desayuno artesanal y café de origen incluido',
-            caption_en: 'Complimentary artisanal breakfast & specialty coffee',
-          },
-          {
-            id: 'gal-5',
-            url: '/images/ecolodge/cabin-villa-mirador.jpg',
-            caption_es: 'Villa Mirador y malla de descanso sobre el valle',
-            caption_en: 'Overlook Villa and relaxation net above the valley',
-          },
-          {
-            id: 'gal-6',
-            url: '/images/ecolodge/wellness-spa.jpg',
-            caption_es: 'Pabellón de bienestar rodeado de bosque',
-            caption_en: 'Forest wellness pavilion',
-          },
-        ],
+        images: [],
       },
       reviews: {
         eyebrow_es: 'TESTIMONIOS VERIFICADOS',

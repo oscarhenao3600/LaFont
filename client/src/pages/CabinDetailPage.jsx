@@ -84,7 +84,11 @@ export default function CabinDetailPage() {
     );
   }
 
-  const images = cabin.images?.length > 0 ? cabin.images : ['/images/ecolodge/cabin-suite-deluxe.jpg'];
+  const images = Array.isArray(cabin.images)
+    ? cabin.images.filter(
+        (u) => typeof u === 'string' && u.trim() && !u.includes('/images/ecolodge/')
+      )
+    : [];
   const hasPremiumPrice = Number(cabin.premium_price_per_night) > 0;
   const stayPricing = calculateStayPricing(
     checkIn,
@@ -153,12 +157,22 @@ export default function CabinDetailPage() {
 
         {/* Ordered Multi-photo Gallery (#1 Principal, #2 Secundaria, #3...) */}
         <div className="mt-8 space-y-3">
-          <div className="relative overflow-hidden rounded-3xl bg-sage-100 shadow-luxury sm:rounded-[2rem]">
-            <img
-              src={images[activeImg] || images[0]}
-              alt={`${pick(cabin, 'name')} — ${activeImg + 1}`}
-              className="aspect-[16/10] max-h-[560px] w-full object-cover transition-all duration-500"
-            />
+          <div className="relative overflow-hidden rounded-3xl bg-sage-900 shadow-luxury sm:rounded-[2rem]">
+            {images.length > 0 ? (
+              <img
+                src={images[activeImg] || images[0]}
+                alt={`${pick(cabin, 'name')} — ${activeImg + 1}`}
+                className="aspect-[16/10] max-h-[560px] w-full object-cover transition-all duration-500"
+              />
+            ) : (
+              <div className="flex aspect-[16/10] max-h-[560px] w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-12">
+                <img
+                  src="/images/brand/logo-cream.png"
+                  alt={pick(cabin, 'name')}
+                  className="h-24 w-auto object-contain opacity-35"
+                />
+              </div>
+            )}
 
             {images.length > 1 && (
               <>

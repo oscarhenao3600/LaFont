@@ -9,9 +9,9 @@ export default function PhilosophySection() {
   const { sections } = useSite();
   const data = sections.philosophy || {};
   const highlights = data.highlights || [];
-  const photos = extractOrderedUrls(data, '/images/ecolodge/cabin-villa-mirador.jpg');
+  const photos = extractOrderedUrls(data);
   const [activeIdx, setActiveIdx] = useState(0);
-  const currentIdx = activeIdx % photos.length;
+  const currentIdx = photos.length > 0 ? activeIdx % photos.length : 0;
 
   return (
     <section className="relative overflow-hidden bg-cream-50 py-20 lg:py-28">
@@ -51,12 +51,22 @@ export default function PhilosophySection() {
           <div className="min-w-0 lg:col-span-6">
             <div className="relative">
               <div className="relative overflow-hidden rounded-[2rem] shadow-luxury">
-                <img
-                  src={photos[currentIdx]}
-                  alt="La Font Ecolodge — Arquitectura en armonía"
-                  loading="lazy"
-                  className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-105"
-                />
+                {photos.length > 0 ? (
+                  <img
+                    src={photos[currentIdx]}
+                    alt="La Font Ecolodge — Arquitectura en armonía"
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex aspect-[4/3] w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-10">
+                    <img
+                      src="/images/brand/logo-cream.png"
+                      alt="La Font Ecolodge"
+                      className="h-24 w-auto object-contain opacity-40"
+                    />
+                  </div>
+                )}
                 {photos.length > 1 && (
                   <>
                     <button

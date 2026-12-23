@@ -21,7 +21,8 @@ import { calculateStayPricing } from '../../utils/pricing.js';
 
 export default function CabinsSection({ cabinsList, activeSearch, onClearSearch, onSelectCabinToBook }) {
   const { lang, t, pick } = useLanguage();
-  const { settings } = useSite();
+  const { settings, sections } = useSite();
+  const cabinsSection = sections.cabins || {};
   const usdRate = Number(settings.usd_exchange_rate) || 4100;
   const searchNights = activeSearch ? calculateNights(activeSearch.checkIn, activeSearch.checkOut) : 0;
   const [cardPhotoIdx, setCardPhotoIdx] = useState({});
@@ -31,9 +32,15 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="section-eyebrow">{t('cabins_eyebrow')}</span>
-          <h2 className="section-title mt-3">{t('cabins_title')}</h2>
-          <p className="mt-4 text-base text-ink-muted sm:text-lg">{t('cabins_subtitle')}</p>
+          <span className="section-eyebrow">
+            {pick(cabinsSection, 'eyebrow') || t('cabins_eyebrow')}
+          </span>
+          <h2 className="section-title mt-3">
+            {pick(cabinsSection, 'title') || t('cabins_title')}
+          </h2>
+          <p className="mt-4 text-base text-ink-muted sm:text-lg">
+            {pick(cabinsSection, 'subtitle') || t('cabins_subtitle')}
+          </p>
         </div>
 
         {/* Active Availability Filter Pill */}
@@ -73,12 +80,13 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
         ) : (
           <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
             {cabinsList.map((cabin) => {
-              const photos =
-                Array.isArray(cabin.images) && cabin.images.length > 0
-                  ? cabin.images
-                  : ['/images/ecolodge/cabin-suite-deluxe.jpg'];
-              const currentIdx = (cardPhotoIdx[cabin.id] || 0) % photos.length;
-              const coverImg = photos[currentIdx] || photos[0];
+              const photos = Array.isArray(cabin.images)
+                ? cabin.images.filter(
+                    (u) => typeof u === 'string' && u.trim() && !u.includes('/images/ecolodge/')
+                  )
+                : [];
+              const currentIdx = photos.length > 0 ? (cardPhotoIdx[cabin.id] || 0) % photos.length : 0;
+              const coverImg = photos[currentIdx] || '';
               const isUnavailable = cabin.isAvailableForDates === false;
               const isAvailable = cabin.isAvailableForDates === true;
 
@@ -90,13 +98,23 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
                   }`}
                 >
                   {/* Image Container (#1 Principal by default, navigable through #2 Secundaria, #3...) */}
-                  <div className="relative aspect-[4/3] overflow-hidden bg-sage-100">
-                    <img
-                      src={coverImg}
-                      alt={pick(cabin, 'name')}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
+                  <div className="relative aspect-[4/3] overflow-hidden bg-sage-900">
+                    {coverImg ? (
+                      <img
+                        src={coverImg}
+                        alt={pick(cabin, 'name')}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-8">
+                        <img
+                          src="/images/brand/logo-cream.png"
+                          alt={pick(cabin, 'name')}
+                          className="h-16 w-auto object-contain opacity-35"
+                        />
+                      </div>
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
 
                     {photos.length > 1 && (

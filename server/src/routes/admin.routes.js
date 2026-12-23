@@ -795,6 +795,7 @@ router.get('/sections', (_req, res) => {
 const ALLOWED_SECTIONS = new Set([
   'hero',
   'philosophy',
+  'cabins',
   'gastronomy',
   'experiences',
   'gallery',
