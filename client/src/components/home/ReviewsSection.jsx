@@ -184,8 +184,8 @@ export default function ReviewsSection() {
                   {t('reviews_score_label')} ({settings.booking_score || '9.9'}/10)
                 </p>
                 <p className="text-[11px] text-ink-muted">
-                  +{settings.booking_reviews_count || '128'}{' '}
-                  {lang === 'en' ? 'verified stays' : 'estadías verificadas'}
+                  +{settings.booking_reviews_count || '118'}{' '}
+                  {lang === 'en' ? 'verified reviews' : 'reseñas verificadas'}
                 </p>
               </div>
             </div>
@@ -205,7 +205,8 @@ export default function ReviewsSection() {
                   {t('google_score_label')} ({settings.google_score || '5.0'}/5)
                 </p>
                 <p className="text-[11px] text-ink-muted">
-                  {lang === 'en' ? '5 out of 5 stars on Google' : '5 de 5 estrellas en Google'}
+                  +{settings.google_reviews_count || '300'}{' '}
+                  {lang === 'en' ? 'verified reviews' : 'reseñas verificadas'}
                 </p>
               </div>
             </div>

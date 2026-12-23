@@ -299,6 +299,18 @@ export default function AdminSettings() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-sage-700">
+              Reseñas verificadas Booking.com
+            </label>
+            <input
+              type="text"
+              placeholder="118"
+              value={settings.booking_reviews_count || ''}
+              onChange={(e) => setSettings({ ...settings, booking_reviews_count: e.target.value })}
+              className="input-luxury text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-sage-700">
               Calificación Google (sobre 5)
             </label>
             <input
@@ -306,6 +318,18 @@ export default function AdminSettings() {
               placeholder="5.0"
               value={settings.google_score || ''}
               onChange={(e) => setSettings({ ...settings, google_score: e.target.value })}
+              className="input-luxury text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-sage-700">
+              Reseñas verificadas Google
+            </label>
+            <input
+              type="text"
+              placeholder="300"
+              value={settings.google_reviews_count || ''}
+              onChange={(e) => setSettings({ ...settings, google_reviews_count: e.target.value })}
               className="input-luxury text-xs"
             />
           </div>

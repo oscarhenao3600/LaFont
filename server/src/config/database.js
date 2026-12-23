@@ -559,6 +559,33 @@ export async function initDatabase() {
     );
   }
 
+  // One-time non-destructive migration: update Booking (+118) and Google (+300) verified reviews counts
+  const reviewsCountFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v9_reviews_counts',
+  ]);
+  if (!reviewsCountFlag) {
+    db.run(`
+      UPDATE site_settings
+      SET value = '118', updated_at = datetime('now')
+      WHERE key = 'booking_reviews_count' AND value IN ('128', '');
+    `);
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('booking_reviews_count', '118')`,
+      [],
+      false
+    );
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('google_reviews_count', '300')`,
+      [],
+      false
+    );
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v9_reviews_counts', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

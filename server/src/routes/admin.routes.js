@@ -897,6 +897,7 @@ const ALLOWED_SETTINGS = new Set([
   'booking_score',
   'google_score',
   'booking_reviews_count',
+  'google_reviews_count',
   'map_lat',
   'map_lng',
   'ical_auto_sync_enabled',
