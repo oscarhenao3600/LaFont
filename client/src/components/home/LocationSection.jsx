@@ -11,9 +11,9 @@ export default function LocationSection() {
   const distances = policies.distances || [];
   const rules = policies.rules || [];
 
-  const lat = Number(settings.map_lat) || 4.3556;
-  const lng = Number(settings.map_lng) || -75.7388;
-  const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.03}%2C${lat - 0.025}%2C${lng + 0.03}%2C${lat + 0.025}&layer=mapnik&marker=${lat}%2C${lng}`;
+  const lat = Number(settings.map_lat) || 4.355611;
+  const lng = Number(settings.map_lng) || -75.738806;
+  const googleEmbedUrl = `https://maps.google.com/maps?q=${lat},${lng}&hl=${lang === 'en' ? 'en' : 'es'}&z=16&output=embed`;
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
   return (
@@ -25,14 +25,15 @@ export default function LocationSection() {
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-8 lg:mt-14 lg:grid-cols-12 lg:gap-10">
-          {/* Interactive Map + Distances */}
+          {/* Interactive Google Map + Distances */}
           <div className="min-w-0 lg:col-span-6">
             <div className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-soft">
               <iframe
-                title="Mapa La Font Ecolodge — Buenavista, Quindío"
-                src={osmUrl}
+                title="Mapa Google — La Font Ecolodge (4°21'20.2&quot;N 75°44'19.7&quot;W)"
+                src={googleEmbedUrl}
                 className="h-64 w-full border-0 sm:h-80"
                 loading="lazy"
+                allowFullScreen
                 referrerPolicy="no-referrer-when-downgrade"
               />
               <div className="p-5 sm:p-6">

@@ -146,9 +146,12 @@ export default function ReviewsSection() {
     setFailedVideos((prev) => ({ ...prev, [id]: true }));
   };
 
-  // Duplicate cards when there are multiple reviews to enable seamless infinite leftward glide
+  // Repeat cards enough times so total track width always exceeds ultrawide viewports + one full cycle
   const enableLoop = items.length > 1;
-  const renderedItems = enableLoop ? [...items, ...items] : items;
+  const repeatCount = enableLoop ? Math.max(3, Math.ceil(10 / items.length) + 1) : 1;
+  const renderedItems = enableLoop
+    ? Array.from({ length: repeatCount }, () => items).flat()
+    : items;
 
   const stepCarousel = useCallback(
     (direction) => {
@@ -157,34 +160,38 @@ export default function ReviewsSection() {
       pauseUntilRef.current = Date.now() + 2600;
       const firstCard = container.children[0];
       const stepPx = firstCard ? firstCard.offsetWidth + 24 : 340;
-      const halfWidth = container.scrollWidth / 2;
+      const singleSetWidth = container.scrollWidth / repeatCount;
 
-      if (enableLoop && direction < 0 && container.scrollLeft < stepPx) {
-        container.scrollLeft += halfWidth;
+      if (enableLoop && singleSetWidth > 0) {
+        if (direction < 0 && container.scrollLeft < stepPx) {
+          container.scrollLeft += singleSetWidth;
+        } else if (direction > 0 && container.scrollLeft >= singleSetWidth * (repeatCount - 2)) {
+          container.scrollLeft -= singleSetWidth;
+        }
       }
 
       container.scrollBy({ left: direction * stepPx, behavior: 'smooth' });
       setActiveIndex((prev) => (prev + direction + items.length) % items.length);
     },
-    [items.length, enableLoop]
+    [items.length, enableLoop, repeatCount]
   );
 
-  // Smooth continuous leftward carousel glide (scrollLeft increases -> cards move right-to-left)
+  // Smooth continuous infinite leftward carousel glide (wraps seamlessly back to start)
   useEffect(() => {
     if (!enableLoop || isPaused || viewerIndex !== null) return undefined;
     let rafId = 0;
     let lastTime = 0;
-    const SPEED_PX_PER_SEC = 34;
+    const SPEED_PX_PER_SEC = 36;
 
     const tick = (now) => {
       const container = trackRef.current;
       if (container && lastTime > 0 && Date.now() >= pauseUntilRef.current) {
         const dt = Math.min(0.05, (now - lastTime) / 1000);
-        const halfWidth = container.scrollWidth / 2;
-        if (halfWidth > 0) {
+        const singleSetWidth = container.scrollWidth / repeatCount;
+        if (singleSetWidth > 0) {
           container.scrollLeft += SPEED_PX_PER_SEC * dt;
-          if (container.scrollLeft >= halfWidth) {
-            container.scrollLeft -= halfWidth;
+          if (container.scrollLeft >= singleSetWidth) {
+            container.scrollLeft -= singleSetWidth;
           }
         }
       }
@@ -194,7 +201,7 @@ export default function ReviewsSection() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [enableLoop, isPaused, viewerIndex]);
+  }, [enableLoop, isPaused, viewerIndex, repeatCount]);
 
   const handleTrackScroll = () => {
     const container = trackRef.current;

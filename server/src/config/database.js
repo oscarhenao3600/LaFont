@@ -495,6 +495,38 @@ export async function initDatabase() {
     );
   }
 
+  // One-time non-destructive migration: update map coordinates to exact 4°21'20.2"N 75°44'19.7"W
+  const mapCoordsFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v7_exact_map_coords',
+  ]);
+  if (!mapCoordsFlag) {
+    db.run(`
+      UPDATE site_settings
+      SET value = '4.355611', updated_at = datetime('now')
+      WHERE key = 'map_lat';
+    `);
+    db.run(`
+      UPDATE site_settings
+      SET value = '-75.738806', updated_at = datetime('now')
+      WHERE key = 'map_lng';
+    `);
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('map_lat', '4.355611')`,
+      [],
+      false
+    );
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('map_lng', '-75.738806')`,
+      [],
+      false
+    );
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v7_exact_map_coords', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

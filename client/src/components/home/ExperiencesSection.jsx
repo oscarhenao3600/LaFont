@@ -34,6 +34,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
   const items = data.items || [];
 
   const trackRef = useRef(null);
+  const pauseUntilRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(null);
@@ -45,18 +46,45 @@ export default function ExperiencesSection({ onBookWithExperience }) {
     setFailedVideos((prev) => ({ ...prev, [id]: true }));
   };
 
+  // Repeat cards enough times for a seamless infinite leftward reel on any screen width
+  const enableLoop = items.length > 1;
+  const repeatCount = enableLoop ? Math.max(3, Math.ceil(10 / items.length) + 1) : 1;
+  const renderedItems = enableLoop
+    ? Array.from({ length: repeatCount }, () => items).flat()
+    : items;
+
+  const stepCarousel = useCallback(
+    (direction) => {
+      const container = trackRef.current;
+      if (!container || items.length === 0) return;
+      pauseUntilRef.current = Date.now() + 2600;
+      const firstCard = container.children[0];
+      const stepPx = firstCard ? firstCard.offsetWidth + 24 : 330;
+      const singleSetWidth = container.scrollWidth / repeatCount;
+
+      if (enableLoop && singleSetWidth > 0) {
+        if (direction < 0 && container.scrollLeft < stepPx) {
+          container.scrollLeft += singleSetWidth;
+        } else if (direction > 0 && container.scrollLeft >= singleSetWidth * (repeatCount - 2)) {
+          container.scrollLeft -= singleSetWidth;
+        }
+      }
+
+      container.scrollBy({ left: direction * stepPx, behavior: 'smooth' });
+      setActiveIndex((prev) => (prev + direction + items.length) % items.length);
+    },
+    [items.length, enableLoop, repeatCount]
+  );
+
   const scrollToCard = useCallback(
     (index) => {
       const container = trackRef.current;
       if (!container || items.length === 0) return;
+      pauseUntilRef.current = Date.now() + 2600;
       const clamped = ((index % items.length) + items.length) % items.length;
-      const card = container.children[clamped];
-      if (card) {
-        container.scrollTo({
-          left: card.offsetLeft - container.offsetLeft,
-          behavior: 'smooth',
-        });
-      }
+      const firstCard = container.children[0];
+      const stepPx = firstCard ? firstCard.offsetWidth + 24 : 330;
+      container.scrollTo({ left: clamped * stepPx, behavior: 'smooth' });
       setActiveIndex(clamped);
     },
     [items.length]
@@ -64,28 +92,40 @@ export default function ExperiencesSection({ onBookWithExperience }) {
 
   const handleTrackScroll = () => {
     const container = trackRef.current;
-    if (!container || container.children.length === 0) return;
-    const scrollLeft = container.scrollLeft;
-    let closest = 0;
-    let minDiff = Infinity;
-    Array.from(container.children).forEach((child, idx) => {
-      const diff = Math.abs(child.offsetLeft - container.offsetLeft - scrollLeft);
-      if (diff < minDiff) {
-        minDiff = diff;
-        closest = idx;
-      }
-    });
-    setActiveIndex(closest);
+    if (!container || items.length === 0) return;
+    const firstCard = container.children[0];
+    if (!firstCard) return;
+    const stepPx = firstCard.offsetWidth + 24;
+    if (stepPx <= 0) return;
+    setActiveIndex(Math.round(container.scrollLeft / stepPx) % items.length);
   };
 
-  // Gentle auto-advance when user isn't hovering/touching or viewing full-screen reel
+  // Continuous infinite leftward reel glide (wraps seamlessly back to start)
   useEffect(() => {
-    if (items.length <= 1 || isPaused || viewerIndex !== null) return undefined;
-    const timer = setInterval(() => {
-      scrollToCard(activeIndex + 1);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [items.length, isPaused, viewerIndex, activeIndex, scrollToCard]);
+    if (!enableLoop || isPaused || viewerIndex !== null) return undefined;
+    let rafId = 0;
+    let lastTime = 0;
+    const SPEED_PX_PER_SEC = 34;
+
+    const tick = (now) => {
+      const container = trackRef.current;
+      if (container && lastTime > 0 && Date.now() >= pauseUntilRef.current) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        const singleSetWidth = container.scrollWidth / repeatCount;
+        if (singleSetWidth > 0) {
+          container.scrollLeft += SPEED_PX_PER_SEC * dt;
+          if (container.scrollLeft >= singleSetWidth) {
+            container.scrollLeft -= singleSetWidth;
+          }
+        }
+      }
+      lastTime = now;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [enableLoop, isPaused, viewerIndex, repeatCount]);
 
   // Keyboard navigation for full-screen Reel Viewer
   useEffect(() => {
@@ -125,7 +165,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
             <div className="hidden items-center gap-2.5 sm:flex">
               <button
                 type="button"
-                onClick={() => scrollToCard(activeIndex - 1)}
+                onClick={() => stepCarousel(-1)}
                 aria-label={lang === 'en' ? 'Previous service' : 'Servicio anterior'}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-sage-300 bg-white text-sage-800 shadow-soft transition-all hover:border-sage-600 hover:bg-sage-600 hover:text-white"
               >
@@ -133,7 +173,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
               </button>
               <button
                 type="button"
-                onClick={() => scrollToCard(activeIndex + 1)}
+                onClick={() => stepCarousel(1)}
                 aria-label={lang === 'en' ? 'Next service' : 'Siguiente servicio'}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-sage-300 bg-white text-sage-800 shadow-soft transition-all hover:border-sage-600 hover:bg-sage-600 hover:text-white"
               >
@@ -143,7 +183,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
           )}
         </div>
 
-        {/* Horizontal Vertical-Portrait Reel Track */}
+        {/* Continuous Infinite Leftward Vertical-Portrait Reel Track */}
         <div
           ref={trackRef}
           onScroll={handleTrackScroll}
@@ -151,9 +191,10 @@ export default function ExperiencesSection({ onBookWithExperience }) {
           onMouseLeave={() => setIsPaused(false)}
           onTouchStart={() => setIsPaused(true)}
           onTouchEnd={() => setIsPaused(false)}
-          className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-1 sm:mt-12 sm:gap-6"
+          className="no-scrollbar mt-10 flex gap-5 overflow-x-auto pb-4 pt-1 sm:mt-12 sm:gap-6"
         >
-          {items.map((exp, idx) => {
+          {renderedItems.map((exp, loopIdx) => {
+            const idx = loopIdx % items.length;
             const expVideoUrl = resolveMediaUrl(exp.video_url);
             const hasVideo = Boolean(expVideoUrl && !failedVideos[exp.id || idx]);
             const expPhotos = extractOrderedUrls(exp);
@@ -163,8 +204,8 @@ export default function ExperiencesSection({ onBookWithExperience }) {
 
             return (
               <article
-                key={exp.id || idx}
-                className="group relative flex h-[450px] w-[78vw] max-w-[300px] shrink-0 snap-center flex-col justify-between overflow-hidden rounded-[2rem] border border-sage-200/70 bg-sage-950 shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-luxury sm:h-[490px] sm:w-[295px] sm:snap-start lg:w-[305px]"
+                key={`${exp.id || idx}-${loopIdx}`}
+                className="group relative flex h-[450px] w-[78vw] max-w-[300px] shrink-0 flex-col justify-between overflow-hidden rounded-[2rem] border border-sage-200/70 bg-sage-950 shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-luxury sm:h-[490px] sm:w-[295px] lg:w-[305px]"
               >
                 {/* Full-bleed Portrait Video or Photo */}
                 <button
