@@ -306,6 +306,88 @@ export async function initDatabase() {
     );
   }
 
+  // One-time non-destructive migration: update Booking score (9.9/10), add Google score (5.0/5), and Buenavista altitude (1.477 msnm)
+  const scoresMigrationFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v4_scores_and_altitude',
+  ]);
+  if (!scoresMigrationFlag) {
+    db.run(`
+      UPDATE site_settings
+      SET value = '9.9', updated_at = datetime('now')
+      WHERE key = 'booking_score' AND value IN ('9.6', '');
+    `);
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('google_score', '5.0')`,
+      [],
+      false
+    );
+
+    const philRow = queryOne('SELECT content_json FROM cms_sections WHERE section_key = ?', [
+      'philosophy',
+    ]);
+    if (philRow?.content_json) {
+      try {
+        const philData = JSON.parse(philRow.content_json);
+        const existingHighlights = Array.isArray(philData.highlights) ? philData.highlights : [];
+        let hasGoogle = existingHighlights.some((h) =>
+          String(h?.label_es || h?.label_en || '')
+            .toLowerCase()
+            .includes('google')
+        );
+
+        let updatedHighlights = existingHighlights.map((h) => {
+          const val = String(h?.value || '');
+          const lblEs = String(h?.label_es || '');
+          if (val.includes('9.6') || lblEs.toLowerCase().includes('booking')) {
+            return {
+              value: '9.9/10',
+              label_es: 'Calificación en Booking.com',
+              label_en: 'Booking.com Guest Score',
+            };
+          }
+          if (val.includes('1.500') || val.includes('1500') || lblEs.toLowerCase().includes('altitud')) {
+            return {
+              value: '1.477 msnm',
+              label_es: 'Altitud en Buenavista',
+              label_en: 'Buenavista Altitude',
+            };
+          }
+          return h;
+        });
+
+        if (!hasGoogle) {
+          const googleItem = {
+            value: '5.0/5',
+            label_es: 'Calificación en Google',
+            label_en: 'Google Reviews Score',
+          };
+          const privacyIdx = updatedHighlights.findIndex((h) =>
+            String(h?.value || '').includes('100%')
+          );
+          if (privacyIdx >= 0) {
+            updatedHighlights.splice(privacyIdx, 1);
+          }
+          updatedHighlights.splice(Math.min(1, updatedHighlights.length), 0, googleItem);
+        }
+
+        philData.highlights = updatedHighlights;
+        execute(
+          `UPDATE cms_sections SET content_json = ?, updated_at = datetime('now') WHERE section_key = 'philosophy'`,
+          [JSON.stringify(philData)],
+          false
+        );
+      } catch {
+        // ignore malformed custom JSON
+      }
+    }
+
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v4_scores_and_altitude', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

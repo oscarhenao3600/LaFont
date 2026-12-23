@@ -7,7 +7,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { env } from './config/env.js';
 import { initDatabase } from './config/database.js';
-import { csrfProtection } from './middleware/csrf.js';
+import { csrfProtection, isTrustedOrigin } from './middleware/csrf.js';
 import { generalApiLimiter, safeErrorHandler } from './middleware/security.js';
 import authRoutes from './routes/auth.routes.js';
 import publicRoutes from './routes/public.routes.js';
@@ -47,19 +47,19 @@ async function bootstrap() {
     })
   );
 
-  // Strict CORS Policy
+  // Strict CORS Policy (allows configured CLIENT_URL origins + true same-origin requests)
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
-        if (env.clientUrls.includes(origin) || origin === `http://localhost:${env.port}`) {
-          return callback(null, true);
-        }
-        return callback(new Error('Origin not allowed by CORS'));
-      },
-      credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-Requested-With'],
+    cors((req, callback) => {
+      const origin = req.get('Origin');
+      if (isTrustedOrigin(origin, req)) {
+        return callback(null, {
+          origin: true,
+          credentials: true,
+          methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+          allowedHeaders: ['Content-Type', 'X-Requested-With'],
+        });
+      }
+      return callback(new Error('Origin not allowed by CORS'));
     })
   );
 

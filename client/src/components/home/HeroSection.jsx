@@ -250,9 +250,18 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
               {settings.booking_score && (
                 <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/30 px-4 py-2.5 text-xs text-cream-100 backdrop-blur-md sm:gap-3 sm:px-5">
                   <span className="rounded-md bg-sage-500 px-2 py-0.5 font-bold text-white">
-                    {settings.booking_score}
+                    {settings.booking_score}/10
                   </span>
                   <span className="tracking-wide">{t('reviews_score_label')}</span>
+                </div>
+              )}
+
+              {(settings.google_score || '5.0') && (
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/30 px-4 py-2.5 text-xs text-cream-100 backdrop-blur-md sm:gap-3 sm:px-5">
+                  <span className="rounded-md bg-gold-500 px-2 py-0.5 font-bold text-ink">
+                    {settings.google_score || '5.0'}/5 ★
+                  </span>
+                  <span className="tracking-wide">{t('google_score_label')}</span>
                 </div>
               )}
             </div>

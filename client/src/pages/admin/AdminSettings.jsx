@@ -285,6 +285,30 @@ export default function AdminSettings() {
               className="input-luxury text-xs"
             />
           </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-sage-700">
+              Calificación Booking.com (sobre 10)
+            </label>
+            <input
+              type="text"
+              placeholder="9.9"
+              value={settings.booking_score || ''}
+              onChange={(e) => setSettings({ ...settings, booking_score: e.target.value })}
+              className="input-luxury text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-sage-700">
+              Calificación Google (sobre 5)
+            </label>
+            <input
+              type="text"
+              placeholder="5.0"
+              value={settings.google_score || ''}
+              onChange={(e) => setSettings({ ...settings, google_score: e.target.value })}
+              className="input-luxury text-xs"
+            />
+          </div>
         </div>
 
         {/* Social Media & Booking Links (100% Administrable) */}

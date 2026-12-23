@@ -874,6 +874,7 @@ const ALLOWED_SETTINGS = new Set([
   'currency',
   'usd_exchange_rate',
   'booking_score',
+  'google_score',
   'booking_reviews_count',
   'map_lat',
   'map_lng',

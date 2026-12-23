@@ -55,14 +55,18 @@ if (isProd && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
   throw new Error('FATAL: JWT_SECRET must be set and at least 32 characters in production.');
 }
 
+const defaultClientUrls = isProd
+  ? 'https://lafontecolodge.com,https://www.lafontecolodge.com'
+  : 'http://localhost:5173,http://127.0.0.1:5173';
+
 export const env = {
   port: Number(process.env.PORT) || 4000,
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd,
   trustProxy: Number(process.env.TRUST_PROXY) || 1,
-  clientUrls: (process.env.CLIENT_URL || 'http://localhost:5173,http://127.0.0.1:5173')
+  clientUrls: (process.env.CLIENT_URL || defaultClientUrls)
     .split(',')
-    .map((u) => u.trim())
+    .map((u) => u.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',

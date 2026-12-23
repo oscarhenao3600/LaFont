@@ -109,7 +109,7 @@ export default function ReviewsSection() {
             {/* Booking Score Badge */}
             <div className="flex items-center gap-3.5 rounded-2xl border border-sage-200 bg-white px-4 py-3.5 shadow-soft sm:gap-4 sm:px-5 sm:py-4">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage-500 font-serif text-2xl font-bold text-white sm:h-12 sm:w-12">
-                {settings.booking_score || '9.6'}
+                {settings.booking_score || '9.9'}
               </div>
               <div>
                 <div className="flex items-center gap-0.5 text-gold-500">
@@ -117,10 +117,32 @@ export default function ReviewsSection() {
                     <Star key={i} className="h-3.5 w-3.5 fill-current" />
                   ))}
                 </div>
-                <p className="mt-0.5 text-xs font-semibold text-ink">{t('reviews_score_label')}</p>
+                <p className="mt-0.5 text-xs font-semibold text-ink">
+                  {t('reviews_score_label')} ({settings.booking_score || '9.9'}/10)
+                </p>
                 <p className="text-[11px] text-ink-muted">
                   +{settings.booking_reviews_count || '128'}{' '}
                   {lang === 'en' ? 'verified stays' : 'estadías verificadas'}
+                </p>
+              </div>
+            </div>
+
+            {/* Google Reviews Score Badge */}
+            <div className="flex items-center gap-3.5 rounded-2xl border border-sage-200 bg-white px-4 py-3.5 shadow-soft sm:gap-4 sm:px-5 sm:py-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-500 font-serif text-2xl font-bold text-ink sm:h-12 sm:w-12">
+                {settings.google_score || '5.0'}
+              </div>
+              <div>
+                <div className="flex items-center gap-0.5 text-gold-500">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                  ))}
+                </div>
+                <p className="mt-0.5 text-xs font-semibold text-ink">
+                  {t('google_score_label')} ({settings.google_score || '5.0'}/5)
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  {lang === 'en' ? '5 out of 5 stars on Google' : '5 de 5 estrellas en Google'}
                 </p>
               </div>
             </div>
