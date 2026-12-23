@@ -119,6 +119,10 @@ export const api = {
       fd.append('fileName', file.name || 'video.mp4');
       fd.append('chunk', slice, file.name || 'chunk.bin');
 
+      if (onProgress && idx === totalChunks - 1) {
+        onProgress(99);
+      }
+
       finalResult = await request('/api/admin/upload-media/chunk', {
         method: 'POST',
         body: fd,

@@ -33,6 +33,7 @@ import {
   deleteGoogleCalendarEvent,
 } from '../services/googleCalendar.js';
 import { calculateStayPricing } from '../utils/pricing.js';
+import { optimizeUploadedVideo } from '../services/videoTranscoder.js';
 
 const router = express.Router();
 
@@ -161,8 +162,9 @@ router.post('/upload', uploadImageMiddleware.single('image'), (req, res) => {
 
 /**
  * Secure Image & Short Video (Reel / Hero background) Upload
+ * Automatically optimizes uploaded videos (including iPhone HEVC/.mov) to web-ready H.264 MP4.
  */
-router.post('/upload-media', uploadMediaMiddleware.single('media'), (req, res) => {
+router.post('/upload-media', uploadMediaMiddleware.single('media'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No se recibió ningún archivo multimedia.' });
   }
@@ -182,17 +184,26 @@ router.post('/upload-media', uploadMediaMiddleware.single('media'), (req, res) =
     return res.status(400).json({ error: check.error });
   }
 
-  const url = `/api/uploads/${req.file.filename}`;
+  let finalFilename = req.file.filename;
+  let optimized = false;
+  if (check.mediaType === 'video') {
+    const result = await optimizeUploadedVideo(req.file.path, env.uploadsDir);
+    finalFilename = result.filename;
+    optimized = result.converted;
+  }
+
+  const url = `/api/uploads/${finalFilename}`;
   logAudit(
     req.user.email,
     check.mediaType === 'video' ? 'UPLOAD_VIDEO' : 'UPLOAD_IMAGE',
-    url,
+    optimized ? `${url} (H.264 web)` : url,
     getClientIp(req)
   );
   return res.status(201).json({
     url,
-    filename: req.file.filename,
+    filename: finalFilename,
     mediaType: check.mediaType,
+    optimized,
   });
 });
 
@@ -216,7 +227,7 @@ function pruneStaleChunks(chunksDir) {
   }
 }
 
-router.post('/upload-media/chunk', uploadChunkMiddleware.single('chunk'), (req, res) => {
+router.post('/upload-media/chunk', uploadChunkMiddleware.single('chunk'), async (req, res) => {
   const uploadId = String(req.body?.uploadId || '').trim();
   const chunkIndex = Number(req.body?.chunkIndex);
   const totalChunks = Number(req.body?.totalChunks);
@@ -287,15 +298,23 @@ router.post('/upload-media/chunk', uploadChunkMiddleware.single('chunk'), (req, 
     return res.status(400).json({ error: check.error });
   }
 
-  const finalFilename = generateSafeMediaFilename(check.mime || effectiveMime);
-  const finalPath = path.join(env.uploadsDir, finalFilename);
-  fs.renameSync(partPath, finalPath);
+  const assembledFilename = generateSafeMediaFilename(check.mime || effectiveMime);
+  const assembledPath = path.join(env.uploadsDir, assembledFilename);
+  fs.renameSync(partPath, assembledPath);
+
+  let finalFilename = assembledFilename;
+  let optimized = false;
+  if (check.mediaType === 'video') {
+    const result = await optimizeUploadedVideo(assembledPath, env.uploadsDir);
+    finalFilename = result.filename;
+    optimized = result.converted;
+  }
 
   const url = `/api/uploads/${finalFilename}`;
   logAudit(
     req.user.email,
     check.mediaType === 'video' ? 'UPLOAD_VIDEO' : 'UPLOAD_IMAGE',
-    url,
+    optimized ? `${url} (H.264 web)` : url,
     getClientIp(req)
   );
 
@@ -303,6 +322,7 @@ router.post('/upload-media/chunk', uploadChunkMiddleware.single('chunk'), (req, 
     url,
     filename: finalFilename,
     mediaType: check.mediaType,
+    optimized,
   });
 });
 

@@ -346,9 +346,11 @@ export default function AdminContent() {
                         )}
                         <span>
                           {uploadingKey === 'hero-video'
-                            ? uploadProgress > 0
-                              ? `Subiendo ${uploadProgress}%...`
-                              : 'Subiendo...'
+                            ? uploadProgress >= 95
+                              ? 'Optimizando MP4...'
+                              : uploadProgress > 0
+                                ? `Subiendo ${uploadProgress}%...`
+                                : 'Subiendo...'
                             : 'Subir Video MP4'}
                         </span>
                         <input
@@ -453,9 +455,11 @@ export default function AdminContent() {
                       )}
                       <span>
                         {uploadingKey === 'hero-video-mobile'
-                          ? uploadProgress > 0
-                            ? `Subiendo ${uploadProgress}%...`
-                            : 'Subiendo...'
+                          ? uploadProgress >= 95
+                            ? 'Optimizando MP4...'
+                            : uploadProgress > 0
+                              ? `Subiendo ${uploadProgress}%...`
+                              : 'Subiendo...'
                           : 'Subir Video Móvil'}
                       </span>
                       <input
