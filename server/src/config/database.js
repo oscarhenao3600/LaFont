@@ -527,6 +527,38 @@ export async function initDatabase() {
     );
   }
 
+  // One-time non-destructive migration: set official La Font Ecolodge Google Maps Place coordinates (4.3737728, -75.7306276)
+  const placeCoordsFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v8_lafont_place_coords',
+  ]);
+  if (!placeCoordsFlag) {
+    db.run(`
+      UPDATE site_settings
+      SET value = '4.3737728', updated_at = datetime('now')
+      WHERE key = 'map_lat';
+    `);
+    db.run(`
+      UPDATE site_settings
+      SET value = '-75.7306276', updated_at = datetime('now')
+      WHERE key = 'map_lng';
+    `);
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('map_lat', '4.3737728')`,
+      [],
+      false
+    );
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('map_lng', '-75.7306276')`,
+      [],
+      false
+    );
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v8_lafont_place_coords', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

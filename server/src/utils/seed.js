@@ -31,8 +31,8 @@ export function seedInitialData({ queryOne, execute }) {
       booking_score: '9.9',
       google_score: '5.0',
       booking_reviews_count: '128',
-      map_lat: '4.355611',
-      map_lng: '-75.738806',
+      map_lat: '4.3737728',
+      map_lng: '-75.7306276',
       ical_auto_sync_enabled: 'false',
     };
 

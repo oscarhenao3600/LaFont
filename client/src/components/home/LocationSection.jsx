@@ -11,10 +11,11 @@ export default function LocationSection() {
   const distances = policies.distances || [];
   const rules = policies.rules || [];
 
-  const lat = Number(settings.map_lat) || 4.355611;
-  const lng = Number(settings.map_lng) || -75.738806;
-  const googleEmbedUrl = `https://maps.google.com/maps?q=${lat},${lng}&hl=${lang === 'en' ? 'en' : 'es'}&z=16&output=embed`;
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  const lat = Number(settings.map_lat) || 4.3737728;
+  const lng = Number(settings.map_lng) || -75.7306276;
+  const googleEmbedUrl = `https://maps.google.com/maps?q=${lat},${lng}&hl=${lang === 'en' ? 'en' : 'es'}&z=17&output=embed`;
+  const googleMapsUrl =
+    'https://www.google.com/maps/place/La+Font+Ecolodge/@4.3737728,-75.7306276,17z/data=!4m9!3m8!1s0x8e3857135e404d2d:0xd3e9cda59760afd5!5m2!4m1!1i2!8m2!3d4.3737728!4d-75.7306276!16s%2Fg%2F11y523jbxs';
 
   return (
     <section id="ubicacion" className="bg-cream-100/80 py-20 lg:py-28">
@@ -29,7 +30,7 @@ export default function LocationSection() {
           <div className="min-w-0 lg:col-span-6">
             <div className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-soft">
               <iframe
-                title="Mapa Google — La Font Ecolodge (4°21'20.2&quot;N 75°44'19.7&quot;W)"
+                title="Mapa Google — La Font Ecolodge"
                 src={googleEmbedUrl}
                 className="h-64 w-full border-0 sm:h-80"
                 loading="lazy"

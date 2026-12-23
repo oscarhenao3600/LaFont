@@ -1431,8 +1431,9 @@ export default function AdminContent() {
                   Reseñas y Videos de Testimonios ({(current.items || []).length})
                 </h3>
                 <p className="text-xs text-ink-muted">
-                  Puedes publicar reseñas escritas, fotos de huéspedes o Reels en video corto
-                  (MP4/WebM/MOV).
+                  Sube la imagen de cada reseña (ya con el texto incluido) o un video corto en
+                  formato vertical (MP4/WebM/MOV). Todas rotarán en carrusel infinito hacia la
+                  izquierda.
                 </p>
               </div>
               <button
@@ -1442,24 +1443,16 @@ export default function AdminContent() {
                     ...(current.items || []),
                     {
                       id: `rev-${Date.now()}`,
-                      author: '',
-                      origin: '',
-                      rating: 10,
-                      date: '',
-                      headline_es: '',
-                      headline_en: '',
-                      text_es: '',
-                      text_en: '',
+                      images: [],
                       image_url: '',
                       video_url: '',
-                      hide_card_overlay: false,
                     },
                   ])
                 }
                 className="btn-luxury px-4 py-2 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Añadir Testimonio / Reel</span>
+                <span>Añadir Reseña / Reel</span>
               </button>
             </div>
 
@@ -1482,7 +1475,7 @@ export default function AdminContent() {
                         {idx + 1}
                       </span>
                       <span className="font-serif text-lg font-semibold text-ink">
-                        {rev.author || 'Huésped'}
+                        Reseña #{idx + 1}
                       </span>
                       {rev.video_url && (
                         <span className="rounded-full bg-sage-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sage-800">
@@ -1583,146 +1576,30 @@ export default function AdminContent() {
                           </>
                         ) : (
                           <div className="p-4 text-center text-xs text-ink-muted">
-                            Sin video Reel (opcional: sube un video corto aquí o fotografías abajo).
+                            Sin video Reel (opcional: sube un video corto aquí o sube la imagen de
+                            la reseña al lado).
                           </div>
                         )}
                       </div>
                     </div>
 
-                    {/* Review Fields */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-8">
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
-                          Huésped / Autor
-                        </label>
-                        <input
-                          type="text"
-                          value={rev.author || ''}
-                          onChange={(e) => updateRev({ author: e.target.value })}
-                          placeholder="Ej. Camila & Andrés M."
-                          className="input-luxury py-2 text-xs"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
-                          Ciudad / País
-                        </label>
-                        <input
-                          type="text"
-                          value={rev.origin || ''}
-                          onChange={(e) => updateRev({ origin: e.target.value })}
-                          placeholder="Ej. Bogotá, Colombia"
-                          className="input-luxury py-2 text-xs"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
-                          Puntuación (1 a 10)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          max="10"
-                          min="1"
-                          value={rev.rating ?? 10}
-                          onChange={(e) => updateRev({ rating: Number(e.target.value) || 10 })}
-                          className="input-luxury py-2 text-xs"
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
-                          Fecha del comentario (opcional)
-                        </label>
-                        <input
-                          type="text"
-                          value={rev.date || ''}
-                          onChange={(e) => updateRev({ date: e.target.value })}
-                          placeholder="Ej. 6 de mayo de 2025"
-                          className="input-luxury py-2 text-xs"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
-                          Titular corto (ES · opcional)
-                        </label>
-                        <input
-                          type="text"
-                          value={rev.headline_es || ''}
-                          onChange={(e) => updateRev({ headline_es: e.target.value })}
-                          placeholder="Ej. Un remanso de paz"
-                          className="input-luxury py-2 text-xs"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
-                          Short Headline (EN · optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={rev.headline_en || ''}
-                          onChange={(e) => updateRev({ headline_en: e.target.value })}
-                          placeholder="e.g. A haven of peace"
-                          className="input-luxury py-2 text-xs"
-                        />
-                      </div>
-
-                      <div className="min-w-0 sm:col-span-3">
-                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(rev.hide_card_overlay)}
-                            onChange={(e) => updateRev({ hide_card_overlay: e.target.checked })}
-                            className="h-4 w-4 rounded border-sage-300 text-sage-600"
-                          />
-                          <span>
-                            Mi imagen o video ya incluye la reseña incrustada (ocultar tarjeta blanca
-                            flotante)
-                          </span>
-                        </label>
-                      </div>
-
-                      <div className="min-w-0 sm:col-span-3">
-                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
-                          Testimonio (Español)
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={rev.text_es || ''}
-                          onChange={(e) => updateRev({ text_es: e.target.value })}
-                          placeholder="Comentario del huésped en Español..."
-                          className="input-luxury py-2 text-xs"
-                        />
-                      </div>
-
-                      <div className="min-w-0 sm:col-span-3">
-                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
-                          Testimonial (English)
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={rev.text_en || ''}
-                          onChange={(e) => updateRev({ text_en: e.target.value })}
-                          placeholder="Guest testimonial in English..."
-                          className="input-luxury py-2 text-xs"
-                        />
-                      </div>
+                    {/* Review Photos Uploader */}
+                    <div className="lg:col-span-8">
+                      <OrderedPhotoGalleryEditor
+                        compact
+                        title={`Imagen de Reseña #${idx + 1}`}
+                        helperText="Sube la imagen vertical de la reseña (ya con el texto y calificación incluidos). Si subes un video corto al lado, la foto 1 · Principal se usará como portada."
+                        items={extractOrderedUrls(rev)}
+                        onChange={(nextUrls) =>
+                          updateRev({
+                            images: nextUrls,
+                            image_url: nextUrls[0] || '',
+                          })
+                        }
+                        onError={setError}
+                      />
                     </div>
                   </div>
-
-                  {/* Ordered Photos for this Testimonial (Optional: 1 · Principal, 2 · Secundaria...) */}
-                  <OrderedPhotoGalleryEditor
-                    title={`Fotografías de "${rev.author || 'este testimonio'}" (Opcional: 1 · Principal, 2 · Secundaria...)`}
-                    helperText="Opcional: sube fotografías de este testimonio y elige cuál es la 1 · Principal, la 2 · Secundaria y siguientes."
-                    items={extractOrderedUrls(rev)}
-                    onChange={(nextUrls) =>
-                      updateRev({
-                        images: nextUrls,
-                        image_url: nextUrls[0] || '',
-                      })
-                    }
-                    onError={setError}
-                  />
                 </div>
               );
             })}
