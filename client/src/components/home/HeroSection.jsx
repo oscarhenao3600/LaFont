@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, Users, Search, ArrowDown, Sparkles, RotateCcw, Pause, Play } from 'lucide-react';
+import { Calendar, Users, Search, Sparkles, RotateCcw, Pause, Play } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
 import { getTodayIso, addDaysIso, resolveMediaUrl } from '../../utils/format.js';
@@ -136,6 +136,7 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
   };
 
   return (
+    <>
     <section
       id="inicio"
       className="relative flex min-h-hero flex-col justify-between overflow-hidden bg-sage-950"
@@ -236,34 +237,6 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
               {pick(hero, 'subtitle') ||
                 'Un ecolodge boutique concebido para desconectar entre atardeceres cafeteros y hospitalidad hecha a medida.'}
             </p>
-
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-8 sm:gap-4">
-              <a
-                href="#cabanas"
-                className="btn-luxury bg-cream-200 px-6 py-3 text-ink hover:bg-white hover:text-ink sm:px-7 sm:py-3.5"
-              >
-                <span>{pick(hero, 'cta_primary') || t('nav_cabins')}</span>
-                <ArrowDown className="h-4 w-4 shrink-0" />
-              </a>
-
-              {settings.booking_score && (
-                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/30 px-4 py-2.5 text-xs text-cream-100 backdrop-blur-md sm:gap-3 sm:px-5">
-                  <span className="rounded-md bg-sage-500 px-2 py-0.5 font-bold text-white">
-                    {settings.booking_score}/10
-                  </span>
-                  <span className="tracking-wide">{t('reviews_score_label')}</span>
-                </div>
-              )}
-
-              {(settings.google_score || '5.0') && (
-                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/30 px-4 py-2.5 text-xs text-cream-100 backdrop-blur-md sm:gap-3 sm:px-5">
-                  <span className="rounded-md bg-gold-500 px-2 py-0.5 font-bold text-ink">
-                    {settings.google_score || '5.0'}/5 ★
-                  </span>
-                  <span className="tracking-wide">{t('google_score_label')}</span>
-                </div>
-              )}
-            </div>
           </>
         )}
       </div>
@@ -367,5 +340,31 @@ export default function HeroSection({ onSearchAvailability, activeSearch, onClea
         </form>
       </div>
     </section>
+
+    {/* Guest Ratings Trust Strip below Hero (keeps background video uncluttered) */}
+    {(settings.booking_score || settings.google_score || '5.0') && (
+      <div className="border-b border-sage-200/70 bg-cream-50">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-3 px-4 py-5 sm:gap-5 sm:px-6 sm:py-6 lg:px-8">
+          {settings.booking_score && (
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-sage-200 bg-white px-4 py-2 text-xs font-medium text-ink shadow-soft sm:gap-3 sm:px-5 sm:py-2.5">
+              <span className="rounded-md bg-sage-600 px-2.5 py-0.5 font-bold text-white">
+                {settings.booking_score}/10
+              </span>
+              <span className="tracking-wide">{t('reviews_score_label')}</span>
+            </div>
+          )}
+
+          {(settings.google_score || '5.0') && (
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-sage-200 bg-white px-4 py-2 text-xs font-medium text-ink shadow-soft sm:gap-3 sm:px-5 sm:py-2.5">
+              <span className="rounded-md bg-gold-500 px-2.5 py-0.5 font-bold text-ink">
+                {settings.google_score || '5.0'}/5 ★
+              </span>
+              <span className="tracking-wide">{t('google_score_label')}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+    </>
   );
 }
