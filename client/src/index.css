@@ -7,7 +7,7 @@
   body {
     max-width: 100%;
     overflow-x: clip;
-    background-color: #f2f3e3;
+    background-color: #f3e9b4;
   }
 
   html {
@@ -30,7 +30,7 @@
 
 @layer components {
   .glass-panel {
-    background: rgba(242, 243, 227, 0.92);
+    background: rgba(243, 233, 180, 0.92);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
   }
@@ -123,7 +123,7 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #f2f3e3;
+  background: #f3e9b4;
 }
 
 ::-webkit-scrollbar-thumb {

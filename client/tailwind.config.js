@@ -18,11 +18,11 @@ export default {
           950: '#161a15',
         },
         cream: {
-          50: '#f2f3e3', // Official La Font Logo Background (#F2F3E3)
-          100: '#f2f3e3',
-          200: '#e8e9d5',
-          300: '#dcddc5',
-          400: '#c8caae',
+          50: '#f3e9b4', // Requested page background (#F3E9B4)
+          100: '#f3e9b4',
+          200: '#eadca0',
+          300: '#dfcf8b',
+          400: '#cbb86e',
         },
         gold: {
           400: '#d4b885',
