@@ -804,7 +804,7 @@ const ALLOWED_SECTIONS = new Set([
 ]);
 
 function deepSanitizeCms(val) {
-  if (typeof val === 'string') return sanitizeText(val, 3000);
+  if (typeof val === 'string') return sanitizeText(val, 8000);
   if (typeof val === 'number' || typeof val === 'boolean') return val;
   if (Array.isArray(val)) return val.slice(0, 60).map(deepSanitizeCms);
   if (val && typeof val === 'object') {

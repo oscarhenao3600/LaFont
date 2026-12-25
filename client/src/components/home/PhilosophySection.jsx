@@ -28,7 +28,7 @@ export default function PhilosophySection() {
               {pick(data, 'title') || 'Lujo sostenible suspendido sobre el Paisaje Cultural Cafetero'}
             </h2>
 
-            <p className="mt-6 text-base leading-relaxed text-ink-muted sm:text-lg">
+            <p className="mt-6 whitespace-pre-line text-justify text-base leading-relaxed text-ink-muted sm:text-lg">
               {pick(data, 'body')}
             </p>
 

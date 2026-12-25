@@ -124,14 +124,14 @@ export default function LocationSection() {
                       {pick(rule, 'title')}
                     </h3>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  <p className="mt-2 whitespace-pre-line text-justify text-sm leading-relaxed text-ink-muted">
                     {pick(rule, 'body')}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-2xl bg-sage-800 p-5 text-xs leading-relaxed text-cream-100">
+            <div className="whitespace-pre-line rounded-2xl bg-sage-800 p-5 text-justify text-xs leading-relaxed text-cream-100">
               {pick(policies, 'concierge_note') ||
                 (lang === 'en'
                   ? 'Need private airport transfer from El Edén (Armenia) or a tailor-made celebration? Include it directly in your reservation flow and our WhatsApp concierge will arrange every detail.'

@@ -1736,26 +1736,26 @@ export default function AdminContent() {
                     className="input-luxury py-2 text-xs"
                   />
                   <textarea
-                    rows={2}
+                    rows={6}
                     value={rule.body_es || ''}
                     onChange={(e) => {
                       const next = [...current.rules];
                       next[idx] = { ...rule, body_es: e.target.value };
                       updateField('rules', next);
                     }}
-                    placeholder="Descripción ES"
-                    className="input-luxury py-2 text-xs"
+                    placeholder="Descripción ES (los saltos de línea y párrafos se respetarán exactamente igual en la web)"
+                    className="input-luxury py-2 text-xs leading-relaxed"
                   />
                   <textarea
-                    rows={2}
+                    rows={6}
                     value={rule.body_en || ''}
                     onChange={(e) => {
                       const next = [...current.rules];
                       next[idx] = { ...rule, body_en: e.target.value };
                       updateField('rules', next);
                     }}
-                    placeholder="Description EN"
-                    className="input-luxury py-2 text-xs"
+                    placeholder="Description EN (line breaks and paragraphs will be preserved on the site)"
+                    className="input-luxury py-2 text-xs leading-relaxed"
                   />
                   <div className="flex justify-end md:col-span-2">
                     <button

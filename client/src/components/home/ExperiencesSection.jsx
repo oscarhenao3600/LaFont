@@ -27,6 +27,44 @@ function buildServiceWhatsAppUrl(whatsappNumber, serviceName, lang) {
   return `${baseUrl}?text=${encodeURIComponent(msg)}`;
 }
 
+function AutoPlayReelVideo({ src, poster, onError, className }) {
+  const ref = useRef(null);
+
+  const tryPlay = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.defaultMuted = true;
+    el.muted = true;
+    el.playsInline = true;
+    el.setAttribute('muted', '');
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
+    const p = el.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    tryPlay();
+  }, [src, tryPlay]);
+
+  return (
+    <video
+      ref={ref}
+      src={src}
+      poster={poster || undefined}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      onLoadedData={tryPlay}
+      onCanPlay={tryPlay}
+      onError={onError}
+      className={className}
+    />
+  );
+}
+
 export default function ExperiencesSection({ onBookWithExperience }) {
   const { lang, pick } = useLanguage();
   const { sections, settings } = useSite();
@@ -46,8 +84,8 @@ export default function ExperiencesSection({ onBookWithExperience }) {
     setFailedVideos((prev) => ({ ...prev, [id]: true }));
   };
 
-  // Repeat cards enough times for a seamless infinite leftward reel on any screen width
-  const enableLoop = items.length > 1;
+  // Start infinite leftward carousel only when there are more than 3 items (no duplicate cards for <= 3)
+  const enableLoop = items.length > 3;
   const repeatCount = enableLoop ? Math.max(3, Math.ceil(10 / items.length) + 1) : 1;
   const renderedItems = enableLoop
     ? Array.from({ length: repeatCount }, () => items).flat()
@@ -161,7 +199,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
             <p className="mt-4 text-base text-ink-muted sm:text-lg">{pick(data, 'description')}</p>
           </div>
 
-          {items.length > 1 && (
+          {enableLoop && (
             <div className="hidden items-center gap-2.5 sm:flex">
               <button
                 type="button"
@@ -218,14 +256,9 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                   className="absolute inset-0 h-full w-full text-left focus:outline-none"
                 >
                   {hasVideo ? (
-                    <video
+                    <AutoPlayReelVideo
                       src={expVideoUrl}
                       poster={posterUrl || undefined}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
                       onError={() => markVideoFailed(exp.id || idx)}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
@@ -344,7 +377,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
         </div>
 
         {/* Pagination Dots */}
-        {items.length > 1 && (
+        {enableLoop && (
           <div className="mt-4 flex items-center justify-center gap-2">
             {items.map((exp, idx) => (
               <button

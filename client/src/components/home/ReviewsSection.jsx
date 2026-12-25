@@ -70,8 +70,8 @@ export default function ReviewsSection() {
     setFailedVideos((prev) => ({ ...prev, [id]: true }));
   };
 
-  // Repeat cards enough times so total track width always exceeds ultrawide viewports + one full cycle
-  const enableLoop = items.length > 1;
+  // Start infinite leftward carousel only when there are more than 3 reviews (no duplicate cards for <= 3)
+  const enableLoop = items.length > 3;
   const repeatCount = enableLoop ? Math.max(3, Math.ceil(10 / items.length) + 1) : 1;
   const renderedItems = enableLoop
     ? Array.from({ length: repeatCount }, () => items).flat()
@@ -211,7 +211,7 @@ export default function ReviewsSection() {
               </div>
             </div>
 
-            {items.length > 1 && (
+            {enableLoop && (
               <div className="hidden items-center gap-2 sm:flex">
                 <button
                   type="button"
@@ -302,7 +302,7 @@ export default function ReviewsSection() {
         </div>
 
         {/* Pagination Indicator Dots */}
-        {items.length > 1 && (
+        {enableLoop && (
           <div className="mt-4 flex items-center justify-center gap-2">
             {items.map((rev, idx) => (
               <button
