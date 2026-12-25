@@ -29,7 +29,7 @@ export default function GallerySection() {
               key={img.id || idx}
               type="button"
               onClick={() => setSelectedIndex(idx)}
-              className={`group relative overflow-hidden rounded-3xl bg-sage-100 text-left focus:outline-none focus:ring-2 focus:ring-sage-500 ${
+              className={`group relative overflow-hidden rounded-3xl bg-cream-200/70 text-left focus:outline-none focus:ring-2 focus:ring-sage-500 ${
                 idx === 0 ? 'sm:col-span-2 lg:col-span-2 lg:aspect-[16/9]' : 'aspect-[4/3]'
               }`}
             >
@@ -37,7 +37,7 @@ export default function GallerySection() {
                 src={img.url}
                 alt={pick(img, 'caption') || 'La Font Ecolodge'}
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                className="h-full w-full object-contain"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5 opacity-0 transition-opacity duration-300 group-hover:opacity-100">

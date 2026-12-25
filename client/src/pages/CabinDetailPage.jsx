@@ -157,12 +157,12 @@ export default function CabinDetailPage() {
 
         {/* Ordered Multi-photo Gallery (#1 Principal, #2 Secundaria, #3...) */}
         <div className="mt-8 space-y-3">
-          <div className="relative overflow-hidden rounded-3xl bg-sage-900 shadow-luxury sm:rounded-[2rem]">
+          <div className="relative overflow-hidden rounded-3xl bg-cream-200/70 shadow-luxury sm:rounded-[2rem]">
             {images.length > 0 ? (
               <img
                 src={images[activeImg] || images[0]}
                 alt={`${pick(cabin, 'name')} — ${activeImg + 1}`}
-                className="aspect-[16/10] max-h-[560px] w-full object-cover transition-all duration-500"
+                className="aspect-[16/10] max-h-[560px] w-full object-contain transition-all duration-300"
               />
             ) : (
               <div className="flex aspect-[16/10] max-h-[560px] w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-12">

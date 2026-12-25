@@ -8,7 +8,10 @@ export default function PhilosophySection() {
   const { pick } = useLanguage();
   const { sections } = useSite();
   const data = sections.philosophy || {};
-  const highlights = data.highlights || [];
+  const highlights = (data.highlights || []).filter((h) => {
+    const label = `${h?.label_es || ''} ${h?.label_en || ''}`.toLowerCase();
+    return !label.includes('booking') && !label.includes('google');
+  });
   const photos = extractOrderedUrls(data);
   const [activeIdx, setActiveIdx] = useState(0);
   const currentIdx = photos.length > 0 ? activeIdx % photos.length : 0;
@@ -34,7 +37,7 @@ export default function PhilosophySection() {
 
             {/* Luxury Metrics Strip */}
             {highlights.length > 0 && (
-              <div className="mt-10 grid grid-cols-2 gap-6 border-t border-sage-200 pt-8 sm:grid-cols-4 lg:grid-cols-2">
+              <div className="mt-10 grid grid-cols-2 gap-6 border-t border-sage-200 pt-8">
                 {highlights.map((item, idx) => (
                   <div key={idx} className="rounded-2xl bg-cream-100/90 p-4 border border-sage-200/60">
                     <div className="font-serif text-3xl font-semibold text-sage-700">{item.value}</div>
@@ -50,13 +53,13 @@ export default function PhilosophySection() {
           {/* Editorial Framed Photography (#1 Principal, #2 Secundaria, #3...) */}
           <div className="min-w-0 lg:col-span-6">
             <div className="relative">
-              <div className="relative overflow-hidden rounded-[2rem] shadow-luxury">
+              <div className="relative overflow-hidden rounded-[2rem] bg-cream-200/70 shadow-luxury">
                 {photos.length > 0 ? (
                   <img
                     src={photos[currentIdx]}
                     alt="La Font Ecolodge — Arquitectura en armonía"
                     loading="lazy"
-                    className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-105"
+                    className="aspect-[4/3] w-full object-contain"
                   />
                 ) : (
                   <div className="flex aspect-[4/3] w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-10">

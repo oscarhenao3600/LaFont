@@ -586,6 +586,39 @@ export async function initDatabase() {
     );
   }
 
+  // One-time non-destructive migration: remove duplicate Booking/Google rating cards from Philosophy highlights
+  const philCleanFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v10_remove_duplicate_scores_from_philosophy',
+  ]);
+  if (!philCleanFlag) {
+    const philRow = queryOne('SELECT content_json FROM cms_sections WHERE section_key = ?', [
+      'philosophy',
+    ]);
+    if (philRow?.content_json) {
+      try {
+        const philData = JSON.parse(philRow.content_json);
+        if (Array.isArray(philData.highlights)) {
+          philData.highlights = philData.highlights.filter((h) => {
+            const label = `${h?.label_es || ''} ${h?.label_en || ''}`.toLowerCase();
+            return !label.includes('booking') && !label.includes('google');
+          });
+          execute(
+            `UPDATE cms_sections SET content_json = ?, updated_at = datetime('now') WHERE section_key = 'philosophy'`,
+            [JSON.stringify(philData)],
+            false
+          );
+        }
+      } catch {
+        // ignore malformed custom JSON
+      }
+    }
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v10_remove_duplicate_scores_from_philosophy', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

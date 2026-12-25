@@ -98,13 +98,13 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
                   }`}
                 >
                   {/* Image Container (#1 Principal by default, navigable through #2 Secundaria, #3...) */}
-                  <div className="relative aspect-[4/3] overflow-hidden bg-sage-900">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-cream-200/70">
                     {coverImg ? (
                       <img
                         src={coverImg}
                         alt={pick(cabin, 'name')}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-8">

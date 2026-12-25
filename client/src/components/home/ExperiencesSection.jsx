@@ -260,14 +260,14 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                       src={expVideoUrl}
                       poster={posterUrl || undefined}
                       onError={() => markVideoFailed(exp.id || idx)}
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="h-full w-full object-cover"
                     />
                   ) : posterUrl ? (
                     <img
                       src={posterUrl}
                       alt={serviceName}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-8">
@@ -424,7 +424,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                 <img
                   src={activeModalPhotos[viewerPhotoIdx % activeModalPhotos.length]}
                   alt={pick(activeModalItem, 'name')}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-950 to-black">

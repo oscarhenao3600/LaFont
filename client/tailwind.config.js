@@ -18,11 +18,11 @@ export default {
           950: '#161a15',
         },
         cream: {
-          50: '#fcfcf8',
-          100: '#f7f7ee',
-          200: '#f3f3e2', // Official La Font Warm Cream from logo.pdf
-          300: '#e7e5ce',
-          400: '#d5d1b2',
+          50: '#f2f3e3', // Official La Font Logo Background (#F2F3E3)
+          100: '#f2f3e3',
+          200: '#e8e9d5',
+          300: '#dcddc5',
+          400: '#c8caae',
         },
         gold: {
           400: '#d4b885',

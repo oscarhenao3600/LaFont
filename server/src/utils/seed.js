@@ -233,8 +233,6 @@ export function seedInitialData({ queryOne, execute }) {
           'Nestled minutes from the charming mountain town of Buenavista in Quindío, La Font Ecolodge was created as an intimate retreat of just a few luxury suites surrounded by native gardens, coffee slopes, and crisp Andean air. Here time slows to the rhythm of morning mist, freshly ground specialty coffee, and heartfelt personal hospitality.',
         image_url: '',
         highlights: [
-          { value: '9.9/10', label_es: 'Calificación en Booking.com', label_en: 'Booking.com Guest Score' },
-          { value: '5.0/5', label_es: 'Calificación en Google', label_en: 'Google Reviews Score' },
           { value: '1.477 msnm', label_es: 'Altitud en Buenavista', label_en: 'Buenavista Altitude' },
           { value: '20 km', label_es: 'Aeropuerto El Edén', label_en: 'El Edén Int. Airport' },
         ],

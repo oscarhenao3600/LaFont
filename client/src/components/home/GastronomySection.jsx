@@ -19,13 +19,13 @@ export default function GastronomySection() {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Photography (#1 Principal, #2 Secundaria, #3...) */}
           <div className="order-2 min-w-0 lg:order-1 lg:col-span-6">
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 shadow-luxury">
+            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-black/30 shadow-luxury">
               {photos.length > 0 ? (
                 <img
                   src={photos[currentIdx]}
                   alt={pick(gastro, 'title') || 'Gastronomía La Font'}
                   loading="lazy"
-                  className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-105"
+                  className="aspect-[4/3] w-full object-contain"
                 />
               ) : (
                 <div className="flex aspect-[4/3] w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-950 to-black p-10">

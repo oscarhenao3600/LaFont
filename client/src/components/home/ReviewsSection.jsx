@@ -271,14 +271,14 @@ export default function ReviewsSection() {
                       src={revVideoUrl}
                       poster={primaryPhoto || undefined}
                       onError={() => markVideoFailed(rev.id || realIdx)}
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
                     <img
                       src={primaryPhoto}
                       alt={`Reseña La Font Ecolodge #${realIdx + 1}`}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="h-full w-full object-contain"
                     />
                   )}
                 </button>
@@ -351,13 +351,13 @@ export default function ReviewsSection() {
                   muted={viewerMuted}
                   loop
                   playsInline
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               ) : (
                 <img
                   src={activeModalPhotos[viewerPhotoIdx % activeModalPhotos.length]}
                   alt={`Reseña La Font Ecolodge #${viewerIndex + 1}`}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               )}
             </div>
