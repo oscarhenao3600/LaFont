@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 const UI_STRINGS = {
   es: {
     nav_home: 'Inicio',
-    nav_cabins: 'Cabañas',
+    nav_cabins: 'Suites',
     nav_gastronomy: 'Gastronomía',
     nav_experiences: 'Experiencias',
     nav_gallery: 'Galería',
@@ -64,7 +64,7 @@ const UI_STRINGS = {
   },
   en: {
     nav_home: 'Home',
-    nav_cabins: 'Cabins',
+    nav_cabins: 'Suites',
     nav_gastronomy: 'Dining',
     nav_experiences: 'Experiences',
     nav_gallery: 'Gallery',

@@ -243,74 +243,75 @@ export default function ExperiencesSection({ onBookWithExperience }) {
             return (
               <article
                 key={`${exp.id || idx}-${loopIdx}`}
-                className="group relative flex h-[450px] w-[78vw] max-w-[300px] shrink-0 flex-col justify-between overflow-hidden rounded-[2rem] border border-sage-200/70 bg-sage-950 shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-luxury sm:h-[490px] sm:w-[295px] lg:w-[305px]"
+                className="group relative flex w-[80vw] max-w-[320px] shrink-0 flex-col overflow-hidden rounded-[2rem] border border-sage-200/80 bg-white shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-luxury sm:w-[305px] lg:w-[320px]"
               >
-                {/* Full-bleed Portrait Video or Photo */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewerMuted(false);
-                    setViewerIndex(idx);
-                  }}
-                  aria-label={serviceName}
-                  className="absolute inset-0 h-full w-full text-left focus:outline-none"
-                >
-                  {hasVideo ? (
-                    <AutoPlayReelVideo
-                      src={expVideoUrl}
-                      poster={posterUrl || undefined}
-                      onError={() => markVideoFailed(exp.id || idx)}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : posterUrl ? (
-                    <img
-                      src={posterUrl}
-                      alt={serviceName}
-                      loading="lazy"
-                      className="h-full w-full object-contain"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-8">
-                      <img
-                        src="/images/brand/logo-cream.png"
-                        alt={serviceName}
-                        className="h-16 w-auto object-contain opacity-30"
-                      />
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20" />
-                </button>
-
-                {/* Top Reel Badges */}
-                <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2 p-4">
-                  {isComingSoon ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/60 bg-amber-500/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm backdrop-blur-md">
-                      <Sparkles className="h-3 w-3" />
-                      {lang === 'en' ? 'Coming Soon' : 'Próximamente'}
-                    </span>
-                  ) : pick(exp, 'duration') ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                      <Clock className="h-3 w-3 text-gold-400" />
-                      {pick(exp, 'duration')}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-
-                  <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-white backdrop-blur-md">
+                {/* Unobstructed Portrait Video or Photo Container */}
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-sage-950">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewerMuted(false);
+                      setViewerIndex(idx);
+                    }}
+                    aria-label={serviceName}
+                    className="h-full w-full text-left focus:outline-none"
+                  >
                     {hasVideo ? (
-                      <>
-                        <Play className="h-3 w-3 fill-current text-gold-400" />
-                        <span>Reel</span>
-                      </>
+                      <AutoPlayReelVideo
+                        src={expVideoUrl}
+                        poster={posterUrl || undefined}
+                        onError={() => markVideoFailed(exp.id || idx)}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : posterUrl ? (
+                      <img
+                        src={posterUrl}
+                        alt={serviceName}
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
                     ) : (
-                      <Expand className="h-3 w-3 text-cream-100" />
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sage-900 via-sage-800 to-sage-950 p-8">
+                        <img
+                          src="/images/brand/logo-cream.png"
+                          alt={serviceName}
+                          className="h-16 w-auto object-contain opacity-30"
+                        />
+                      </div>
                     )}
-                  </span>
+                  </button>
+
+                  {/* Top Reel Badges */}
+                  <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3.5">
+                    {isComingSoon ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/60 bg-amber-500/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm backdrop-blur-md">
+                        <Sparkles className="h-3 w-3" />
+                        {lang === 'en' ? 'Coming Soon' : 'Próximamente'}
+                      </span>
+                    ) : pick(exp, 'duration') ? (
+                      <span className="inline-flex max-w-[75%] items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                        <Clock className="h-3 w-3 shrink-0 text-gold-400" />
+                        <span className="truncate">{pick(exp, 'duration')}</span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/25 bg-black/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-white backdrop-blur-md">
+                      {hasVideo ? (
+                        <>
+                          <Play className="h-3 w-3 fill-current text-gold-400" />
+                          <span>Reel</span>
+                        </>
+                      ) : (
+                        <Expand className="h-3 w-3 text-cream-100" />
+                      )}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Bottom Service Info & Direct CTA */}
-                <div className="relative z-10 flex flex-col p-5 text-white">
+                {/* Below Media: Clean Editorial Title, Description, Price & Direct CTA */}
+                <div className="flex flex-1 flex-col justify-between p-5 text-ink">
                   <button
                     type="button"
                     onClick={() => {
@@ -319,27 +320,27 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                     }}
                     className="text-left focus:outline-none"
                   >
-                    <h3 className="font-serif text-2xl font-semibold leading-snug text-white drop-shadow-sm">
+                    <h3 className="font-serif text-2xl font-semibold leading-snug text-ink">
                       {serviceName}
                     </h3>
-                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-cream-100/85">
+                    <p className="mt-2 whitespace-pre-line text-justify text-xs leading-relaxed text-ink-muted">
                       {pick(exp, 'desc')}
                     </p>
                   </button>
 
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/15 pt-3.5">
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-sage-200/80 pt-3.5">
                     <div className="min-w-0">
                       {isComingSoon ? (
-                        <span className="text-xs font-semibold text-gold-400">
+                        <span className="text-xs font-semibold text-amber-700">
                           {lang === 'en' ? 'New experience' : 'Nueva experiencia'}
                         </span>
                       ) : Number(exp.price) > 0 ? (
-                        <span className="font-serif text-xl font-bold text-white">
+                        <span className="font-serif text-xl font-bold text-ink">
                           {formatCOP(exp.price)}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-cream-200">
-                          <Sparkles className="h-3.5 w-3.5 text-gold-400" />
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-sage-700">
+                          <Sparkles className="h-3.5 w-3.5 text-gold-500" />
                           {lang === 'en' ? 'On request' : 'Bajo solicitud'}
                         </span>
                       )}
@@ -349,9 +350,9 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                       <button
                         type="button"
                         onClick={() => onBookWithExperience(exp.id)}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cream-200 px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm transition-all hover:bg-white"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sage-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-sage-700"
                       >
-                        <PlusCircle className="h-3.5 w-3.5 text-sage-700" />
+                        <PlusCircle className="h-3.5 w-3.5" />
                         <span>{lang === 'en' ? 'Add to stay' : 'Añadir'}</span>
                       </button>
                     ) : (
@@ -363,7 +364,7 @@ export default function ExperiencesSection({ onBookWithExperience }) {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-all hover:bg-white hover:text-ink"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sage-300 bg-cream-50 px-3.5 py-1.5 text-xs font-semibold text-sage-800 transition-all hover:bg-sage-600 hover:text-white"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
                         <span>{lang === 'en' ? 'Inquire' : 'Consultar'}</span>
