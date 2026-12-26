@@ -103,8 +103,8 @@ export default function OrderedPhotoGalleryEditor({
           uploadedEntries.push({
             id: `gal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             url: res.url,
-            caption_es: 'La Font Ecolodge',
-            caption_en: 'La Font Ecolodge',
+            caption_es: '',
+            caption_en: '',
           });
         } else {
           uploadedEntries.push(res.url);
@@ -280,23 +280,33 @@ export default function OrderedPhotoGalleryEditor({
                     </button>
                   </div>
 
-                  {/* Bilingual Captions when mode === 'objects' (Gallery) */}
+                  {/* Bilingual Captions / Experience Descriptions when mode === 'objects' (Gallery) */}
                   {mode === 'objects' && (
-                    <div className="mt-1 space-y-1.5 border-t border-sage-100 pt-2">
-                      <input
-                        type="text"
-                        value={entry.caption_es || ''}
-                        onChange={(e) => updateCaption(idx, 'caption_es', e.target.value)}
-                        placeholder="Pie de foto (ES)"
-                        className="input-luxury min-h-[2.1rem] py-1.5 text-xs"
-                      />
-                      <input
-                        type="text"
-                        value={entry.caption_en || ''}
-                        onChange={(e) => updateCaption(idx, 'caption_en', e.target.value)}
-                        placeholder="Caption (EN)"
-                        className="input-luxury min-h-[2.1rem] py-1.5 text-xs"
-                      />
+                    <div className="mt-1 space-y-2 border-t border-sage-100 pt-2.5">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
+                          Descripción visible debajo de la foto (ES)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={entry.caption_es || ''}
+                          onChange={(e) => updateCaption(idx, 'caption_es', e.target.value)}
+                          placeholder="Ej. Amanecer entre montañas disfrutando café de origen en la terraza..."
+                          className="input-luxury py-1.5 text-xs leading-relaxed"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-sage-700">
+                          Description shown below photo (EN)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={entry.caption_en || ''}
+                          onChange={(e) => updateCaption(idx, 'caption_en', e.target.value)}
+                          placeholder="e.g. Mountain sunrise enjoying origin coffee on the terrace..."
+                          className="input-luxury py-1.5 text-xs leading-relaxed"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
