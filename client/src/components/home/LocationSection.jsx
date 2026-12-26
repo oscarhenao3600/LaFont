@@ -25,24 +25,74 @@ export default function LocationSection() {
           <h2 className="section-title mt-3">{pick(policies, 'title')}</h2>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-8 lg:mt-14 lg:grid-cols-12 lg:gap-10">
-          {/* Interactive Google Map + Distances */}
-          <div className="min-w-0 lg:col-span-6">
+        <div className="mt-12 space-y-10 lg:mt-14 lg:space-y-12">
+          {/* 1. Full-Width Responsive Policies & Check-in Info */}
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
+              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4 shadow-soft sm:p-6">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-600">
+                  <Clock className="h-4 w-4 shrink-0" />
+                  <span>Check-in</span>
+                </div>
+                <div className="mt-2 font-serif text-2xl font-semibold text-ink sm:text-3xl">
+                  {settings.check_in_time || '15:00'}
+                </div>
+              </div>
+              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4 shadow-soft sm:p-6">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-600">
+                  <Clock className="h-4 w-4 shrink-0" />
+                  <span>Check-out</span>
+                </div>
+                <div className="mt-2 font-serif text-2xl font-semibold text-ink sm:text-3xl">
+                  {settings.check_out_time || '12:00'}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4 sm:space-y-5">
+              {rules.map((rule, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-sage-200/80 bg-white p-5 shadow-soft sm:p-7"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-sage-600" />
+                    <h3 className="font-serif text-xl font-semibold text-ink sm:text-2xl">
+                      {pick(rule, 'title')}
+                    </h3>
+                  </div>
+                  <p className="mt-2.5 whitespace-pre-line text-justify text-sm font-medium leading-relaxed tracking-[0.005em] text-ink">
+                    {pick(rule, 'body')}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="whitespace-pre-line rounded-2xl bg-sage-800 p-5 text-justify text-xs leading-relaxed text-cream-100 sm:p-6 sm:text-sm">
+              {pick(policies, 'concierge_note') ||
+                (lang === 'en'
+                  ? 'Need private airport transfer from El Edén (Armenia) or a tailor-made celebration? Include it directly in your reservation flow and our WhatsApp concierge will arrange every detail.'
+                  : '¿Necesitas traslado privado desde el Aeropuerto El Edén (Armenia) o una decoración especial? Inclúyelo directamente al reservar y nuestra conserjería vía WhatsApp coordinará cada detalle.')}
+            </div>
+          </div>
+
+          {/* 2. Full-Width Responsive Interactive Google Map + Distances */}
+          <div className="min-w-0">
             <div className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-soft">
               <iframe
                 title="Mapa Google — La Font Ecolodge"
                 src={googleEmbedUrl}
-                className="h-64 w-full border-0 sm:h-80"
+                className="h-72 w-full border-0 sm:h-96 lg:h-[420px]"
                 loading="lazy"
                 allowFullScreen
                 referrerPolicy="no-referrer-when-downgrade"
               />
-              <div className="p-5 sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex min-w-0 items-start gap-2.5">
                     <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-sage-600" />
                     <div className="min-w-0">
-                      <h3 className="font-serif text-xl font-semibold text-ink">
+                      <h3 className="font-serif text-xl font-semibold text-ink sm:text-2xl">
                         Buenavista, Quindío — Colombia
                       </h3>
                       <p className="text-sm text-ink-muted">
@@ -54,7 +104,7 @@ export default function LocationSection() {
                     href={googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-sage-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sage-600"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-sage-500 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-sage-600"
                   >
                     <Navigation className="h-3.5 w-3.5 shrink-0" />
                     <span>{t('map_directions')}</span>
@@ -64,7 +114,7 @@ export default function LocationSection() {
 
                 {/* Key Distances */}
                 {distances.length > 0 && (
-                  <div className="mt-6 grid grid-cols-1 gap-2.5 border-t border-sage-100 pt-5 sm:grid-cols-2">
+                  <div className="mt-6 grid grid-cols-1 gap-3 border-t border-sage-100 pt-5 sm:grid-cols-2 lg:grid-cols-4">
                     {distances.map((d, i) => (
                       <div
                         key={i}
@@ -76,6 +126,7 @@ export default function LocationSection() {
                     ))}
                   </div>
                 )}
+
                 {/* Active Social Media Links */}
                 {getActiveSocialNetworks(settings).length > 0 && (
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-sage-100 pt-4">
@@ -86,56 +137,6 @@ export default function LocationSection() {
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-
-          {/* Policies & Check-in Info */}
-          <div className="flex min-w-0 flex-col justify-between gap-5 lg:col-span-6">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4 shadow-soft sm:p-5">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-600">
-                  <Clock className="h-4 w-4 shrink-0" />
-                  <span>Check-in</span>
-                </div>
-                <div className="mt-2 font-serif text-2xl font-semibold text-ink sm:text-3xl">
-                  {settings.check_in_time || '15:00'}
-                </div>
-              </div>
-              <div className="min-w-0 rounded-2xl border border-sage-200 bg-white p-4 shadow-soft sm:p-5">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-600">
-                  <Clock className="h-4 w-4 shrink-0" />
-                  <span>Check-out</span>
-                </div>
-                <div className="mt-2 font-serif text-2xl font-semibold text-ink sm:text-3xl">
-                  {settings.check_out_time || '12:00'}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              {rules.map((rule, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-2xl border border-sage-200/80 bg-white p-6 shadow-soft"
-                >
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-sage-600" />
-                    <h3 className="font-serif text-xl font-semibold text-ink">
-                      {pick(rule, 'title')}
-                    </h3>
-                  </div>
-                  <p className="mt-2 whitespace-pre-line text-justify text-sm font-medium leading-relaxed tracking-[0.005em] text-ink">
-                    {pick(rule, 'body')}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="whitespace-pre-line rounded-2xl bg-sage-800 p-5 text-justify text-xs leading-relaxed text-cream-100">
-              {pick(policies, 'concierge_note') ||
-                (lang === 'en'
-                  ? 'Need private airport transfer from El Edén (Armenia) or a tailor-made celebration? Include it directly in your reservation flow and our WhatsApp concierge will arrange every detail.'
-                  : '¿Necesitas traslado privado desde el Aeropuerto El Edén (Armenia) o una decoración especial? Inclúyelo directamente al reservar y nuestra conserjería vía WhatsApp coordinará cada detalle.')}
             </div>
           </div>
         </div>
