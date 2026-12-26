@@ -123,6 +123,12 @@ export default function GallerySection() {
               {pick(gallery, 'title') || 'Momentos en La Font Ecolodge'}
             </h2>
 
+            {pick(gallery, 'description') && (
+              <p className="mt-4 whitespace-pre-line text-justify text-sm leading-relaxed text-cream-200/85 sm:text-base">
+                {pick(gallery, 'description')}
+              </p>
+            )}
+
             {/* Active Photo Story / Experience Description */}
             <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.05] p-6 backdrop-blur-sm">
               <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">

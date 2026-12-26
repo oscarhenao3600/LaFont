@@ -159,22 +159,22 @@ export default function LocationSection() {
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
                           {isPetsPolicy ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/50 bg-cream-50 px-3 py-1.5 text-sage-800 shadow-sm">
+                            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gold-400/50 bg-cream-50 px-3 py-1.5 text-sage-800 shadow-sm">
                               <Dog className="h-4 w-4 text-sage-700" />
                               <Cat className="h-4 w-4 text-gold-600" />
                             </span>
                           ) : (
                             <ShieldCheck className="h-4 w-4 shrink-0 text-sage-600" />
                           )}
-                          <h3 className="font-serif text-xl font-semibold text-ink sm:text-2xl">
+                          <h3 className="min-w-0 font-serif text-xl font-semibold text-ink sm:text-2xl">
                             {titleText}
                           </h3>
                         </div>
 
                         {isPetsPolicy && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-800 px-3 py-1 text-[11px] font-semibold tracking-wide text-cream-100">
+                          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sage-800 px-3 py-1 text-[11px] font-semibold tracking-wide text-cream-100">
                             <PawPrint className="h-3.5 w-3.5 text-gold-400" />
                             <span>Pet Friendly</span>
                           </span>

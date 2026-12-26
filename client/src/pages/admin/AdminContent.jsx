@@ -1359,6 +1359,30 @@ export default function AdminContent() {
                   className="input-luxury py-2 text-xs"
                 />
               </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Texto introductorio de la sección (ES)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Ej. Cada rincón de La Font Ecolodge guarda instantes únicos entre montañas, atardeceres y calma..."
+                  value={current.description_es || ''}
+                  onChange={(e) => updateField('description_es', e.target.value)}
+                  className="input-luxury py-2 text-xs leading-relaxed"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="mb-1 block text-xs font-semibold text-sage-700">
+                  Section Introductory Text (EN)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="e.g. Every corner of La Font Ecolodge holds unique moments among mountains, sunsets, and stillness..."
+                  value={current.description_en || ''}
+                  onChange={(e) => updateField('description_en', e.target.value)}
+                  className="input-luxury py-2 text-xs leading-relaxed"
+                />
+              </div>
             </div>
 
             <OrderedPhotoGalleryEditor

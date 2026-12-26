@@ -384,6 +384,10 @@ export function seedInitialData({ queryOne, execute }) {
         eyebrow_en: 'GALLERY',
         title_es: 'Postales de tranquilidad en Buenavista',
         title_en: 'Postcards of stillness in Buenavista',
+        description_es:
+          'Cada rincón de La Font Ecolodge guarda instantes inolvidables entre paisajes cafeteros, atardeceres dorados y momentos de descanso auténtico.',
+        description_en:
+          'Every corner of La Font Ecolodge holds unforgettable instants among coffee-mountain landscapes, golden sunsets, and authentic rest.',
         images: [],
       },
       reviews: {
