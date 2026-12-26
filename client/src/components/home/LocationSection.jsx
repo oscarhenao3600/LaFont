@@ -124,7 +124,7 @@ export default function LocationSection() {
                       {pick(rule, 'title')}
                     </h3>
                   </div>
-                  <p className="mt-2 whitespace-pre-line text-justify text-sm leading-relaxed text-ink-muted">
+                  <p className="mt-2 whitespace-pre-line text-justify text-sm font-medium leading-relaxed tracking-[0.005em] text-ink">
                     {pick(rule, 'body')}
                   </p>
                 </div>
