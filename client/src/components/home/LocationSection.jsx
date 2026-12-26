@@ -42,7 +42,7 @@ export default function LocationSection() {
     'https://www.google.com/maps/place/La+Font+Ecolodge/@4.3737728,-75.7306276,17z/data=!4m9!3m8!1s0x8e3857135e404d2d:0xd3e9cda59760afd5!5m2!4m1!1i2!8m2!3d4.3737728!4d-75.7306276!16s%2Fg%2F11y523jbxs';
 
   return (
-    <section id="ubicacion" className="bg-cream-100/80 py-20 lg:py-28">
+    <section id="politicas" className="scroll-mt-20 bg-cream-100/80 py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <span className="section-eyebrow">{pick(policies, 'eyebrow') || 'INFORMACIÓN PRÁCTICA'}</span>
@@ -198,7 +198,15 @@ export default function LocationSection() {
           </div>
 
           {/* 2. Full-Width Responsive Interactive Google Map + Distances */}
-          <div className="min-w-0">
+          <div id="ubicacion" className="min-w-0 scroll-mt-28 pt-4">
+            <div className="mx-auto mb-8 max-w-3xl text-center">
+              <span className="section-eyebrow">
+                {lang === 'en' ? 'HOW TO GET HERE' : 'CÓMO LLEGAR'}
+              </span>
+              <h2 className="section-title mt-2">
+                {lang === 'en' ? 'Location' : 'Ubicación'}
+              </h2>
+            </div>
             <div className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-soft">
               <iframe
                 title="Mapa Google — La Font Ecolodge"

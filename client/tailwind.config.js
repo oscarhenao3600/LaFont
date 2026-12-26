@@ -18,11 +18,11 @@ export default {
           950: '#161a15',
         },
         cream: {
-          50: '#f3e9b4', // Requested page background (#F3E9B4)
-          100: '#f3e9b4',
-          200: '#eadca0',
-          300: '#dfcf8b',
-          400: '#cbb86e',
+          50: '#f3eecc', // Warm Champagne Cream midpoint between #F2F3E3 and #F3E9B4
+          100: '#f3eecc',
+          200: '#eae3ba',
+          300: '#dfd6a5',
+          400: '#cec38c',
         },
         gold: {
           400: '#d4b885',

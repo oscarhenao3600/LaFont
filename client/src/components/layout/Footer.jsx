@@ -46,7 +46,7 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2.5 text-xs font-medium text-cream-100 transition-colors hover:border-white/50 hover:bg-white/10"
                 >
-                  <span>Booking.com ({settings.booking_score || '9.6'}/10)</span>
+                  <span>Booking.com ({settings.booking_score || '9.9'}/10)</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
@@ -81,6 +81,11 @@ export default function Footer() {
               <li>
                 <a href="#galeria" className="transition-colors hover:text-white">
                   {t('nav_gallery')}
+                </a>
+              </li>
+              <li>
+                <a href="#politicas" className="transition-colors hover:text-white">
+                  {t('nav_policies')}
                 </a>
               </li>
               <li>

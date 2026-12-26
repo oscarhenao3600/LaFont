@@ -33,6 +33,7 @@ export default function Navbar({ onQuickBook }) {
     { href: '#gastronomia', label: t('nav_gastronomy') },
     { href: '#experiencias', label: t('nav_experiences') },
     { href: '#galeria', label: t('nav_gallery') },
+    { href: '#politicas', label: t('nav_policies') },
     { href: '#ubicacion', label: t('nav_location') },
   ];
 
@@ -68,7 +69,7 @@ export default function Navbar({ onQuickBook }) {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-7 lg:flex" aria-label="Principal">
+        <nav className="hidden items-center gap-5 lg:flex xl:gap-7" aria-label="Principal">
           {navLinks.map((item) => (
             <a
               key={item.href}
