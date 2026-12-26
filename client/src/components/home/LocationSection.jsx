@@ -8,6 +8,9 @@ import {
   LogIn,
   LogOut,
   Calendar,
+  Dog,
+  Cat,
+  PawPrint,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useSite } from '../../context/SiteContext.jsx';
@@ -143,22 +146,47 @@ export default function LocationSection() {
             <div className="space-y-4 sm:space-y-5">
               {rules
                 .filter((rule) => !/^check-in\s*\/\s*check-out$/i.test(String(pick(rule, 'title') || '').trim()))
-                .map((rule, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-2xl border border-sage-200/80 bg-white p-5 shadow-soft sm:p-7"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <ShieldCheck className="h-4 w-4 shrink-0 text-sage-600" />
-                      <h3 className="font-serif text-xl font-semibold text-ink sm:text-2xl">
-                        {pick(rule, 'title')}
-                      </h3>
+                .map((rule, idx) => {
+                  const titleText = pick(rule, 'title');
+                  const isPetsPolicy =
+                    rule.type === 'pets' || /mascota|pet/i.test(`${rule.title_es || ''} ${rule.title_en || ''}`);
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`rounded-2xl border bg-white p-5 shadow-soft sm:p-7 ${
+                        isPetsPolicy ? 'border-gold-400/60' : 'border-sage-200/80'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          {isPetsPolicy ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/50 bg-cream-50 px-3 py-1.5 text-sage-800 shadow-sm">
+                              <Dog className="h-4 w-4 text-sage-700" />
+                              <Cat className="h-4 w-4 text-gold-600" />
+                            </span>
+                          ) : (
+                            <ShieldCheck className="h-4 w-4 shrink-0 text-sage-600" />
+                          )}
+                          <h3 className="font-serif text-xl font-semibold text-ink sm:text-2xl">
+                            {titleText}
+                          </h3>
+                        </div>
+
+                        {isPetsPolicy && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-800 px-3 py-1 text-[11px] font-semibold tracking-wide text-cream-100">
+                            <PawPrint className="h-3.5 w-3.5 text-gold-400" />
+                            <span>Pet Friendly</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-3 whitespace-pre-line text-justify text-sm font-medium leading-relaxed tracking-[0.005em] text-ink">
+                        {pick(rule, 'body')}
+                      </p>
                     </div>
-                    <p className="mt-2.5 whitespace-pre-line text-justify text-sm font-medium leading-relaxed tracking-[0.005em] text-ink">
-                      {pick(rule, 'body')}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
             </div>
 
             <div className="whitespace-pre-line rounded-2xl bg-sage-800 p-5 text-justify text-xs leading-relaxed text-cream-100 sm:p-6 sm:text-sm">

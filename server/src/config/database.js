@@ -619,6 +619,58 @@ export async function initDatabase() {
     );
   }
 
+  // One-time non-destructive migration: insert editable Pet Policy right before "Cargos Adicionales y Penalizaciones"
+  const petsPolicyFlag = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'migration_v11_pets_policy',
+  ]);
+  if (!petsPolicyFlag) {
+    const polRow = queryOne('SELECT content_json FROM cms_sections WHERE section_key = ?', [
+      'policies',
+    ]);
+    if (polRow?.content_json) {
+      try {
+        const polData = JSON.parse(polRow.content_json);
+        const rules = Array.isArray(polData.rules) ? [...polData.rules] : [];
+        const hasPets = rules.some(
+          (r) => r?.type === 'pets' || /mascota|pet/i.test(`${r?.title_es || ''} ${r?.title_en || ''}`)
+        );
+        if (!hasPets) {
+          const petRule = {
+            type: 'pets',
+            title_es: 'Política para huéspedes con mascotas',
+            title_en: 'Pet-Friendly Stay Policy',
+            body_es:
+              'En La Font Ecolodge amamos a los animales y entendemos que son parte de la familia. Para garantizar una convivencia armónica con la naturaleza, otros huéspedes y nuestras instalaciones, te invitamos a tener en cuenta las siguientes condiciones:\n\n1. Cantidad permitida: Se permite el ingreso de máximo dos (2) mascotas por cabaña.\n2. Estado de salud: Las mascotas deben encontrarse en buen estado de salud, con sus vacunas al día y desparasitación vigente.\n3. Supervisión y control: Los perros deben permanecer siempre bajo supervisión y con correa en las áreas comunes. Los gatos deben permanecer dentro de la cabaña o bajo control con guacal o arnés para evitar escapes.\n4. Respeto por la fauna y el entorno natural: No está permitido que las mascotas persigan, cacen o alteren aves u otros animales del entorno natural del Ecolodge.\n5. Zonas restringidas: Las mascotas no deben ingresar al jacuzzi, la ducha panorámica ni a las camas o al mobiliario interior. El huésped podrá usar protectores si desea permitir el acceso a ciertas áreas de la cabaña.\n6. Higiene y limpieza: Los dueños son responsables de recoger los desechos de sus mascotas y mantener las áreas limpias.\n7. Comportamiento: Si la mascota presenta comportamientos agresivos, destructivos, ruidos constantes o marcaje excesivo que afecten la tranquilidad del lugar o de otros huéspedes, el Ecolodge podrá solicitar acciones correctivas.\n8. Responsabilidad por daños: Cualquier daño ocasionado por la mascota a las instalaciones, mobiliario o textiles será asumido por el huésped.',
+            body_en:
+              'At La Font Ecolodge we love animals and understand they are part of the family. To ensure a harmonious stay with nature, other guests, and our facilities, please keep the following guidelines in mind:\n\n1. Allowed number: A maximum of two (2) pets per cabin is permitted.\n2. Health status: Pets must be in good health, with up-to-date vaccinations and deworming.\n3. Supervision & control: Dogs must remain supervised and on a leash in common areas at all times. Cats must remain inside the cabin or under control in a carrier or harness to prevent escapes.\n4. Respect for wildlife & nature: Pets are not allowed to chase, hunt, or disturb birds or other wildlife around the Ecolodge.\n5. Restricted areas: Pets may not enter the jacuzzi, panoramic shower, beds, or indoor furniture. Guests may use protective covers if they wish to allow access to certain areas of the cabin.\n6. Hygiene & cleanliness: Owners are responsible for picking up after their pets and keeping all areas clean.\n7. Behavior: If a pet exhibits aggressive or destructive behavior, constant noise, or excessive marking that disturbs other guests or the serenity of the property, the Ecolodge may request corrective measures.\n8. Liability for damages: Any damage caused by the pet to facilities, furniture, or linens will be covered by the guest.',
+          };
+
+          const cargosIdx = rules.findIndex((r) =>
+            /cargo|penaliz/i.test(`${r?.title_es || ''} ${r?.title_en || ''}`)
+          );
+          if (cargosIdx >= 0) {
+            rules.splice(cargosIdx, 0, petRule);
+          } else {
+            rules.push(petRule);
+          }
+          polData.rules = rules;
+          execute(
+            `UPDATE cms_sections SET content_json = ?, updated_at = datetime('now') WHERE section_key = 'policies'`,
+            [JSON.stringify(polData)],
+            false
+          );
+        }
+      } catch {
+        // ignore malformed custom JSON
+      }
+    }
+    execute(
+      `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('migration_v11_pets_policy', '1')`,
+      [],
+      false
+    );
+  }
+
   saveDatabase();
   return db;
 }

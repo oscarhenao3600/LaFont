@@ -1757,7 +1757,27 @@ export default function AdminContent() {
                     placeholder="Description EN (line breaks and paragraphs will be preserved on the site)"
                     className="input-luxury py-2 text-xs leading-relaxed"
                   />
-                  <div className="flex justify-end md:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => updateField('rules', moveItem(current.rules, idx, -1))}
+                        title="Subir posición"
+                        className="rounded-lg border border-sage-200 bg-white p-1.5 text-sage-700 hover:bg-sage-50 disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === current.rules.length - 1}
+                        onClick={() => updateField('rules', moveItem(current.rules, idx, 1))}
+                        title="Bajar posición"
+                        className="rounded-lg border border-sage-200 bg-white p-1.5 text-sage-700 hover:bg-sage-50 disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={() =>
