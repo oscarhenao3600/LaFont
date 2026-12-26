@@ -16,6 +16,7 @@ export default function GallerySection() {
   const currentIdx = activeIdx % images.length;
   const activeImage = images[currentIdx];
   const activeCaption = pick(activeImage, 'caption');
+  const activeDescription = pick(activeImage, 'description');
 
   const goPrev = () => setActiveIdx((currentIdx - 1 + images.length) % images.length);
   const goNext = () => setActiveIdx((currentIdx + 1) % images.length);
@@ -157,7 +158,7 @@ export default function GallerySection() {
               </div>
 
               {activeCaption ? (
-                <p className="mt-4 whitespace-pre-line text-justify text-sm leading-relaxed text-cream-100/90 sm:text-base">
+                <p className="mt-4 font-serif text-xl font-medium leading-snug text-white sm:text-2xl">
                   {activeCaption}
                 </p>
               ) : (
@@ -168,6 +169,13 @@ export default function GallerySection() {
                 </p>
               )}
             </div>
+
+            {/* Per-Photo Experience Description (below the Moment card) */}
+            {activeDescription && (
+              <p className="mt-5 whitespace-pre-line text-justify text-sm leading-relaxed text-cream-100/90 sm:text-base">
+                {activeDescription}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -227,8 +235,11 @@ export default function GallerySection() {
             />
             <div className="mt-4 max-w-3xl text-center">
               {activeCaption && (
-                <p className="whitespace-pre-line text-sm leading-relaxed text-cream-100">
-                  {activeCaption}
+                <p className="font-serif text-lg font-medium text-white">{activeCaption}</p>
+              )}
+              {activeDescription && (
+                <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-cream-100/90">
+                  {activeDescription}
                 </p>
               )}
               <span className="mt-2 inline-block rounded-full bg-white/15 px-3 py-0.5 text-xs text-cream-200">
