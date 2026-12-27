@@ -254,7 +254,7 @@ export default function CabinDetailPage() {
               <h2 className="font-serif text-3xl font-semibold text-ink">
                 {lang === 'en' ? 'About this sanctuary' : 'Acerca de este refugio'}
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-ink-muted">
+              <p className="mt-4 whitespace-pre-line text-justify text-base leading-relaxed text-ink-muted">
                 {pick(cabin, 'description')}
               </p>
             </div>

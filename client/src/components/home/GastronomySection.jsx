@@ -91,7 +91,7 @@ export default function GastronomySection() {
               {pick(gastro, 'title')}
             </h2>
 
-            <p className="mt-5 text-base leading-relaxed text-cream-200/80 sm:text-lg">
+            <p className="mt-5 whitespace-pre-line text-justify text-base leading-relaxed text-cream-200/80 sm:text-lg">
               {pick(gastro, 'description')}
             </p>
 
@@ -112,7 +112,7 @@ export default function GastronomySection() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-cream-200/75">
+                  <p className="mt-2 whitespace-pre-line text-justify text-sm leading-relaxed text-cream-200/75">
                     {pick(item, 'desc')}
                   </p>
                 </div>

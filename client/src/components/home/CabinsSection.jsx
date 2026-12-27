@@ -38,7 +38,7 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
           <h2 className="section-title mt-3">
             {pick(cabinsSection, 'title') || t('cabins_title')}
           </h2>
-          <p className="mt-4 text-base text-ink-muted sm:text-lg">
+          <p className="mt-4 whitespace-pre-line text-justify text-base text-ink-muted sm:text-lg">
             {pick(cabinsSection, 'subtitle') || t('cabins_subtitle')}
           </p>
         </div>
@@ -195,13 +195,13 @@ export default function CabinsSection({ cabinsList, activeSearch, onClearSearch,
                         <h3 className="font-serif text-2xl font-semibold leading-tight text-ink sm:text-[1.7rem]">
                           {pick(cabin, 'name')}
                         </h3>
-                        <p className="mt-1 text-xs font-medium text-sage-600">
+                        <p className="mt-1 text-justify text-xs font-medium text-sage-600">
                           {pick(cabin, 'subtitle')}
                         </p>
                       </div>
                     </div>
 
-                    <p className="mt-3.5 line-clamp-3 text-sm leading-relaxed text-ink-muted">
+                    <p className="mt-3.5 line-clamp-3 whitespace-pre-line text-justify text-sm leading-relaxed text-ink-muted">
                       {pick(cabin, 'description')}
                     </p>
 

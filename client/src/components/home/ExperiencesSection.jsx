@@ -196,7 +196,9 @@ export default function ExperiencesSection({ onBookWithExperience }) {
               {pick(data, 'eyebrow') || 'SERVICIOS ADICIONALES & EXPERIENCIAS'}
             </span>
             <h2 className="section-title mt-3">{pick(data, 'title')}</h2>
-            <p className="mt-4 text-base text-ink-muted sm:text-lg">{pick(data, 'description')}</p>
+            <p className="mt-4 whitespace-pre-line text-justify text-base text-ink-muted sm:text-lg">
+              {pick(data, 'description')}
+            </p>
           </div>
 
           {enableLoop && (
