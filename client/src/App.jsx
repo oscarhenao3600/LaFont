@@ -1,8 +1,9 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { SiteProvider } from './context/SiteContext.jsx';
+import { api } from './services/api.js';
 import HomePage from './pages/HomePage.jsx';
 import CabinDetailPage from './pages/CabinDetailPage.jsx';
 import AdminLoginPage from './pages/AdminLoginPage.jsx';
@@ -29,12 +30,39 @@ function ProtectedAdminRoute({ children }) {
   return children;
 }
 
+function VisitTracker() {
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/admin')) return;
+    try {
+      if (sessionStorage.getItem('lafont_visit_tracked') === '1') return;
+      sessionStorage.setItem('lafont_visit_tracked', '1');
+    } catch {
+      // continue if sessionStorage is restricted
+    }
+
+    const params = new URLSearchParams(location.search || '');
+    const utmSource = params.get('utm_source') || params.get('source') || '';
+    api
+      .trackVisit({
+        path: location.pathname || '/',
+        referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
+        utmSource,
+      })
+      .catch(() => {});
+  }, [location.pathname, location.search]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
         <SiteProvider>
           <BrowserRouter>
+            <VisitTracker />
             <Routes>
               {/* Public Client Role */}
               <Route path="/" element={<HomePage />} />

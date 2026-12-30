@@ -103,8 +103,59 @@ function formatCabin(row) {
   };
 }
 
+function getColombiaDateIso(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000);
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
+function getVisitStats() {
+  const today = getColombiaDateIso(0);
+  const weekStart = getColombiaDateIso(-6); // Last 7 days including today
+  const monthStart = `${today.slice(0, 7)}-01`;
+
+  const todayCount =
+    queryOne('SELECT COUNT(*) AS count FROM page_visits WHERE visit_date = ?', [today])?.count || 0;
+  const weekCount =
+    queryOne('SELECT COUNT(*) AS count FROM page_visits WHERE visit_date >= ?', [weekStart])
+      ?.count || 0;
+  const monthCount =
+    queryOne('SELECT COUNT(*) AS count FROM page_visits WHERE visit_date >= ?', [monthStart])
+      ?.count || 0;
+  const totalCount = queryOne('SELECT COUNT(*) AS count FROM page_visits')?.count || 0;
+
+  const topSources = queryAll(
+    `SELECT source, COUNT(*) AS count
+     FROM page_visits
+     GROUP BY source
+     ORDER BY count DESC
+     LIMIT 6`
+  );
+
+  const lastResetRow = queryOne('SELECT value FROM site_settings WHERE key = ?', [
+    'visits_last_reset_at',
+  ]);
+
+  return {
+    today: todayCount,
+    week: weekCount,
+    month: monthCount,
+    total: totalCount,
+    lastResetAt: lastResetRow?.value || '',
+    topSources,
+  };
+}
+
 /**
- * Dashboard Summary KPIs
+ * Dashboard Summary KPIs + Private Admin Visit Counter
  */
 router.get('/dashboard', (_req, res) => {
   const today = new Date().toISOString().slice(0, 10);
@@ -137,8 +188,25 @@ router.get('/dashboard', (_req, res) => {
       upcomingBlockedDays,
       estimatedConfirmedRevenue,
     },
+    visits: getVisitStats(),
     recentReservations,
   });
+});
+
+/**
+ * Reset Admin Visit Counter (for starting fresh campaign tracking)
+ */
+router.post('/visits/reset', (req, res) => {
+  const nowIso = new Date().toISOString();
+  execute('DELETE FROM page_visits', [], false);
+  execute(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES ('visits_last_reset_at', ?, datetime('now'))
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+    [nowIso]
+  );
+  logAudit(req.user.email, 'RESET_VISITS', 'Contador de visitas reiniciado a 0', getClientIp(req));
+  return res.json({ ok: true, visits: getVisitStats() });
 });
 
 /**

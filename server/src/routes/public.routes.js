@@ -1,7 +1,8 @@
 import express from 'express';
+import crypto from 'crypto';
 import { z } from 'zod';
 import { queryAll, queryOne, execute } from '../config/database.js';
-import { bookingLimiter } from '../middleware/security.js';
+import { bookingLimiter, getClientIp } from '../middleware/security.js';
 import {
   sanitizeText,
   normalizeMediaUrl,
@@ -344,6 +345,81 @@ router.post('/reservations', bookingLimiter, async (req, res) => {
       greeting: waGreetingRow?.value || '',
     },
   });
+});
+
+function getColombiaDateIso(date = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+}
+
+function classifyTrafficSource(utmSource, referrer) {
+  const rawUtm = sanitizeText(String(utmSource || ''), 60).toLowerCase();
+  if (rawUtm) {
+    if (rawUtm.includes('insta') || rawUtm === 'ig') return 'Instagram';
+    if (rawUtm.includes('face') || rawUtm === 'fb') return 'Facebook';
+    if (rawUtm.includes('tiktok')) return 'TikTok';
+    if (rawUtm.includes('google')) return 'Google';
+    if (rawUtm.includes('whatsapp') || rawUtm === 'wa') return 'WhatsApp';
+    return rawUtm.charAt(0).toUpperCase() + rawUtm.slice(1);
+  }
+
+  const rawRef = String(referrer || '').trim();
+  if (!rawRef) return 'Directo';
+  try {
+    const host = new URL(rawRef).hostname.toLowerCase();
+    if (!host || host.includes('lafontecolodge.com') || host.includes('localhost')) return 'Directo';
+    if (host.includes('instagram.com')) return 'Instagram';
+    if (host.includes('facebook.com') || host.includes('fb.com')) return 'Facebook';
+    if (host.includes('tiktok.com')) return 'TikTok';
+    if (host.includes('google.')) return 'Google';
+    if (host.includes('whatsapp.com') || host.includes('wa.me')) return 'WhatsApp';
+    if (host.includes('booking.com')) return 'Booking.com';
+    return host.replace(/^www\./, '').slice(0, 40);
+  } catch {
+    return 'Directo';
+  }
+}
+
+/**
+ * Lightweight anonymous public visit counter (excludes bots & admin routes; visible only in Admin Panel)
+ */
+router.post('/visit', (req, res) => {
+  const ua = String(req.get('User-Agent') || '');
+  if (/bot|crawl|spider|slurp|headless|lighthouse|preview/i.test(ua)) {
+    return res.status(204).end();
+  }
+
+  const visitPath = sanitizeText(String(req.body?.path || '/'), 120) || '/';
+  if (visitPath.startsWith('/admin')) {
+    return res.status(204).end();
+  }
+
+  const visitDate = getColombiaDateIso();
+  const source = classifyTrafficSource(req.body?.utmSource, req.body?.referrer);
+  const visitorHash = crypto
+    .createHash('sha256')
+    .update(`${getClientIp(req)}|${ua}|${visitDate}`)
+    .digest('hex')
+    .slice(0, 24);
+
+  try {
+    execute(
+      'INSERT INTO page_visits (visit_date, path, source, visitor_hash) VALUES (?, ?, ?, ?)',
+      [visitDate, visitPath, source, visitorHash]
+    );
+  } catch {
+    // Non-blocking analytics write
+  }
+
+  return res.status(204).end();
 });
 
 export default router;

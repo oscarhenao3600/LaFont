@@ -157,6 +157,17 @@ export async function initDatabase() {
       ip_address TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS page_visits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      visit_date TEXT NOT NULL,
+      path TEXT NOT NULL DEFAULT '/',
+      source TEXT NOT NULL DEFAULT 'Directo',
+      visitor_hash TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_page_visits_date ON page_visits(visit_date);
   `);
 
   // Non-destructive column migrations for existing databases

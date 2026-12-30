@@ -70,6 +70,8 @@ export const api = {
   getCabinAvailability: (id) => request(`/api/public/cabins/${id}/availability`),
   createReservation: (payload) =>
     request('/api/public/reservations', { method: 'POST', body: payload }),
+  trackVisit: (payload) =>
+    request('/api/public/visit', { method: 'POST', body: payload }),
 
   // Auth endpoints
   login: (email, password) =>
@@ -84,6 +86,7 @@ export const api = {
 
   // Admin endpoints
   getDashboard: () => request('/api/admin/dashboard'),
+  resetVisits: () => request('/api/admin/visits/reset', { method: 'POST' }),
   uploadImage: (file) => {
     const fd = new FormData();
     fd.append('image', file);

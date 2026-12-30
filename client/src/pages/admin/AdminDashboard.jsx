@@ -8,6 +8,10 @@ import {
   ArrowRight,
   MessageCircle,
   Sparkles,
+  Eye,
+  RotateCcw,
+  TrendingUp,
+  Loader2,
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { formatCOP, formatHumanDate } from '../../utils/format.js';
@@ -15,6 +19,9 @@ import { formatCOP, formatHumanDate } from '../../utils/format.js';
 export default function AdminDashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetFeedback, setResetFeedback] = useState('');
 
   useEffect(() => {
     api
@@ -24,11 +31,27 @@ export default function AdminDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
+  const handleResetVisits = async () => {
+    setResetting(true);
+    setResetFeedback('');
+    try {
+      const res = await api.resetVisits();
+      setData((prev) => (prev ? { ...prev, visits: res.visits } : prev));
+      setConfirmReset(false);
+      setResetFeedback('Contador de visitas reiniciado a 0 correctamente.');
+    } catch (err) {
+      setResetFeedback(err.message || 'No se pudo reiniciar el contador.');
+    } finally {
+      setResetting(false);
+    }
+  };
+
   if (loading) {
     return <div className="py-16 text-center text-sm text-ink-muted">Cargando resumen...</div>;
   }
 
   const stats = data?.stats || {};
+  const visits = data?.visits || { today: 0, week: 0, month: 0, total: 0, topSources: [] };
   const recent = data?.recentReservations || [];
 
   const cards = [
@@ -90,6 +113,151 @@ export default function AdminDashboard() {
             <div className="mt-3 font-serif text-4xl font-bold">{value}</div>
           </div>
         ))}
+      </div>
+
+      {/* Private Admin-Only Visit Counter (Campaign & Social Media Impact) */}
+      <div className="rounded-3xl border border-sage-200 bg-white p-5 shadow-soft sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-sage-100 pb-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-100 text-sage-700">
+              <Eye className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-serif text-2xl font-semibold text-ink">
+                  Contador de Visitas
+                </h2>
+                <span className="rounded-full bg-sage-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sage-700">
+                  Solo Administrador
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Seguimiento privado del tráfico de la web para medir campañas en Instagram y redes
+                sociales (excluye visitas al panel <code>/admin</code>).
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!confirmReset ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setResetFeedback('');
+                  setConfirmReset(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reiniciar conteo</span>
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs">
+                <span className="font-semibold text-rose-800">¿Reiniciar todo a 0?</span>
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={handleResetVisits}
+                  className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                >
+                  {resetting && <Loader2 className="h-3 w-3 animate-spin" />}
+                  <span>Sí, reiniciar</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={() => setConfirmReset(false)}
+                  className="rounded-full border border-sage-300 bg-white px-3 py-1 font-semibold text-ink hover:bg-sage-50"
+                >
+                  Cancelar
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {resetFeedback && (
+          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
+            {resetFeedback}
+          </div>
+        )}
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          <div className="rounded-2xl border border-sage-200/80 bg-cream-50/70 p-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-sage-700">
+              Hoy
+            </span>
+            <div className="mt-2 font-serif text-3xl font-bold text-ink sm:text-4xl">
+              {visits.today ?? 0}
+            </div>
+            <p className="mt-1 text-[11px] text-ink-muted">Visitas del día</p>
+          </div>
+
+          <div className="rounded-2xl border border-sage-200/80 bg-cream-50/70 p-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-sage-700">
+              Semana
+            </span>
+            <div className="mt-2 font-serif text-3xl font-bold text-ink sm:text-4xl">
+              {visits.week ?? 0}
+            </div>
+            <p className="mt-1 text-[11px] text-ink-muted">Últimos 7 días</p>
+          </div>
+
+          <div className="rounded-2xl border border-sage-200/80 bg-cream-50/70 p-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-sage-700">
+              Este Mes
+            </span>
+            <div className="mt-2 font-serif text-3xl font-bold text-ink sm:text-4xl">
+              {visits.month ?? 0}
+            </div>
+            <p className="mt-1 text-[11px] text-ink-muted">Mes en curso</p>
+          </div>
+
+          <div className="rounded-2xl border border-sage-200/80 bg-sage-800 p-4 text-white">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-gold-400">
+              Acumulado
+            </span>
+            <div className="mt-2 font-serif text-3xl font-bold sm:text-4xl">
+              {visits.total ?? 0}
+            </div>
+            <p className="mt-1 text-[11px] text-cream-200/80">Desde último reinicio</p>
+          </div>
+        </div>
+
+        {/* Traffic Sources (Instagram, Facebook, Google, Directo) + Last Reset Info */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-sage-100 pt-4 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 font-semibold text-sage-700">
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Origen:</span>
+            </span>
+            {visits.topSources && visits.topSources.length > 0 ? (
+              visits.topSources.map((s) => (
+                <span
+                  key={s.source}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sage-200 bg-cream-50 px-3 py-1 font-medium text-ink"
+                >
+                  <span>{s.source}</span>
+                  <strong className="text-sage-700">{s.count}</strong>
+                </span>
+              ))
+            ) : (
+              <span className="text-ink-muted">Sin visitas registradas aún</span>
+            )}
+          </div>
+
+          {visits.lastResetAt && (
+            <span className="text-[11px] text-ink-muted">
+              Último reinicio:{' '}
+              <strong>
+                {new Date(visits.lastResetAt).toLocaleString('es-CO', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </strong>
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Quick Actions Tip */}
